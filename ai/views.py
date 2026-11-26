@@ -7,6 +7,7 @@ from .services import (
     generate_hook,
     generate_hashtags,
     generate_scripts,
+    generate_telegram_post,
 )
 from product_engine.models import Product
 
@@ -27,20 +28,38 @@ def ai_generate(request):
 
         tiktok_script = generate_scripts(title)[0]
 
+        telegram_post = generate_telegram_post(title)
+
         product = Product.objects.filter(
             title=title
         ).first()
 
         if product:
 
-            Content.objects.create(
-               product=product,
-               hook=hook,
-               problem_solution=description,
-               cta="Click the affiliate link to learn more.",
-               tiktok_script=tiktok_script,
-               hashtags=" ".join(hashtags)
-            )
+            content = Content.objects.filter(
+                product=product
+            ).order_by("-created_at").first()
+
+            if content:
+
+                content.hook = hook
+                content.problem_solution = description
+                content.cta = "Click the affiliate link to learn more."
+                content.tiktok_script = tiktok_script
+                content.hashtags = " ".join(hashtags)
+
+                content.save()
+
+            else:
+
+                Content.objects.create(
+                    product=product,
+                    hook=hook,
+                    problem_solution=description,
+                    cta="Click the affiliate link to learn more.",
+                    tiktok_script=tiktok_script,
+                    hashtags=" ".join(hashtags)
+                )
 
         return render(
             request,
@@ -50,7 +69,8 @@ def ai_generate(request):
                 "description": description,
                 "hook": hook,
                 "hashtags": hashtags,
-                "tiktok_script": tiktok_script
+                "tiktok_script": tiktok_script,
+                "telegram_post": telegram_post
             }
         )
 

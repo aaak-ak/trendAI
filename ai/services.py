@@ -303,3 +303,60 @@ def generate_scripts(title: str, count: int = 3):
 
             Maybe it's time to try it too."""
         ]
+
+
+def generate_telegram_post(title: str):
+
+    if "Air Pump" in title:
+
+        return """
+🚗 Emergency Car Gadget
+
+Low tire pressure during a trip?
+
+This portable air compressor helps inflate tires in minutes.
+
+✅ Compact
+✅ Easy to use
+✅ Perfect for road trips
+
+Check it out below 👇
+"""
+
+    if "MagSafe" in title:
+
+        return """
+📱 Useful iPhone Accessory
+
+This magnetic MagSafe holder provides a strong and secure grip.
+
+✅ Minimalist design
+✅ Strong magnet
+✅ Everyday convenience
+
+See more below 👇
+"""
+
+    if "LED" in title:
+
+        return """
+✨ Viral Car Upgrade
+
+Transform your car interior with a mini star projector.
+
+✅ Easy setup
+✅ Atmospheric lighting
+✅ Trending gadget
+
+Check it out below 👇
+"""
+
+    return f"""
+🔥 Trending Product
+
+{title}
+
+Discover why people are talking about it.
+
+👇👇👇
+"""
