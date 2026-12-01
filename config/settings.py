@@ -11,9 +11,6 @@ load_dotenv(dotenv_path=BASE_DIR / ".env")
 # Безпека
 SECRET_KEY = os.getenv("DJANGO_SECRET_KEY", "unsafe-secret-key")
 DEBUG = os.getenv("DJANGO_DEBUG", "False").lower() == "true"
-print("DEBUG =", DEBUG)
-print("DATABASE_URL =", os.getenv("DATABASE_URL"))
-
 ALLOWED_HOSTS = [host.strip() for host in os.getenv("DJANGO_ALLOWED_HOSTS", "").split(",") if host]
 
 # Довіряти Railway-проксі
