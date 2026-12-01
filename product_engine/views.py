@@ -1,4 +1,4 @@
-from django.shortcuts import render, get_object_or_404
+from django.shortcuts import (render, get_object_or_404, redirect)
 from rest_framework import viewsets
 from ai.models import Content
 
@@ -87,7 +87,9 @@ def product_detail(request, pk):
         update_fields=["views"]
     )
 
-    latest_content = Content.objects.first()
+    latest_content = Content.objects.filter(
+        product=product
+    ).order_by("-created_at").first()
 
     return render(
         request,
@@ -96,4 +98,38 @@ def product_detail(request, pk):
             "product": product,
             "content": latest_content
         }
+    )
+
+
+def mark_published(request, pk):
+
+    product = get_object_or_404(
+        Product,
+        pk=pk
+    )
+
+    product.workflow_status = "PUBLISHED"
+
+    product.save()
+
+    return redirect(
+        "product_detail",
+        pk=product.pk
+    )
+
+
+def mark_winner(request, pk):
+
+    product = get_object_or_404(
+        Product,
+        pk=pk
+    )
+
+    product.workflow_status = "WINNER"
+
+    product.save()
+
+    return redirect(
+        "product_detail",
+        pk=product.pk
     )

@@ -29,6 +29,19 @@ class Product(models.Model):
     image = models.ImageField(upload_to='products/', blank=True, null=True)
     likes = models.PositiveIntegerField(default=0)
 
+    WORKFLOW_STATUS_CHOICES = (
+        ("NEW", "🆕 NEW"),
+        ("READY", "🤖 CONTENT READY"),
+        ("PUBLISHED", "📤 PUBLISHED"),
+        ("WINNER", "💰 WINNER"),
+    )
+
+    workflow_status = models.CharField(
+        max_length=20,
+        choices=WORKFLOW_STATUS_CHOICES,
+        default="NEW",
+    )
+
     def save(self, *args, **kwargs):
         # генеруємо affiliate_link тільки якщо воно пусте
         if not self.affiliate_link:

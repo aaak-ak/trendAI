@@ -41,7 +41,7 @@
 
       <div class="row">
         <div class="col-md-4">
-          <div class="card-ai text-center">
+          <div class="card-ai text-center style="min-height:120px;">
             <small>Trend Score</small>
 
             <div class="metric">{{ product.scoring_result }}</div>
@@ -49,21 +49,84 @@
         </div>
 
         <div class="col-md-4">
-          <div class="card-ai text-center">
+          <div class="card-ai text-center style="min-height:120px;">
             <small>Platform</small>
 
-            <div class="metric">{{ product.platform }}</div>
+            <div style="
+                    font-size:18px;
+                    font-weight:600;
+                    margin-top:12px;
+                ">
+                {{ product.platform }}
+            </div>
           </div>
         </div>
 
         <div class="col-md-4">
-          <div class="card-ai text-center">
-            <small>Status</small>
+          <div class="card-ai text-center style="min-height:120px;">
 
-            <div class="metric">🚀</div>
+            <small>Workflow</small> 
+
+            <div style="margin-top:12px;">
+
+              {% if product.workflow_status == "NEW" %}
+
+              <span
+                class="badge"
+                style="
+                  background:#3b82f6;
+                  color:white;
+                  font-size:14px;
+                  padding:10px 14px;
+                ">
+                  🆕 NEW
+              </span>
+
+              {% elif product.workflow_status == "READY" %}
+
+              <span
+                class="badge"
+                style="
+                  background:#8b5cf6;
+                  color:white;
+                  font-size:14px;
+                  padding:10px 14px;
+                ">
+                  🤖 CONTENT READY
+              </span>
+
+              {% elif product.workflow_status == "PUBLISHED" %}
+
+              <span
+                class="badge"
+                style="
+                  background:#f59e0b;
+                  color:white;
+                  font-size:14px;
+                  padding:10px 14px;
+                ">
+                  📤 PUBLISHED
+              </span>
+
+              {% elif product.workflow_status == "WINNER" %}
+
+              <span
+                class="badge"
+                style="
+                  background:#22c55e;
+                  color:white;
+                  font-size:14px;
+                  padding:10px 14px;
+                ">
+                  💰 WINNER
+              </span>
+
+              {% endif %}
+
+            </div>
+
           </div>
         </div>
-      </div>
 
       <div class="card-ai mt-4">
         <h4>🤖 AI Recommendation</h4>
@@ -73,6 +136,96 @@
 
           <strong> Create content and test ads. </strong>
         </p>
+      </div>
+
+      <div class="card-ai mt-4">
+
+          <h4>
+              🚀 Workflow Timeline
+          </h4>
+
+          <hr>
+
+          <p>
+
+              {% if product.workflow_status == "NEW" %}
+
+                  🆕 NEW
+                  <br>
+
+                  ⬜ READY
+                  <br>
+
+                  ⬜ PUBLISHED
+                  <br>
+
+                  ⬜ WINNER
+
+              {% elif product.workflow_status == "READY" %}
+
+                  ✅ NEW
+                  <br>
+
+                  🤖 READY
+                  <br>
+
+                  ⬜ PUBLISHED
+                  <br>
+
+                  ⬜ WINNER
+
+              {% elif product.workflow_status == "PUBLISHED" %}
+
+                  ✅ NEW
+                  <br>
+
+                  ✅ READY
+                  <br>
+
+                  📤 PUBLISHED
+                  <br>
+
+                  ⬜ WINNER
+
+              {% elif product.workflow_status == "WINNER" %}
+
+                  ✅ NEW
+                  <br>
+
+                  ✅ READY
+                  <br>
+
+                  ✅ PUBLISHED
+                  <br>
+
+                  💰 WINNER
+
+              {% endif %}
+
+          </p>
+
+      </div>
+
+      <div class="card-ai mt-3">
+          <a
+              href="{% url 'mark_published' product.pk %}"
+              class="btn-trend">
+
+              📤 Mark as Published
+
+          </a>
+
+          <a
+                href="{% url 'mark_winner' product.pk %}"
+                class="btn-trend btn-winner"
+                style="
+                    background:#eab308;
+                    color:black;
+                ">
+
+                💰 Mark as Winner
+
+            </a>
       </div>
 
       {% if content %}
@@ -97,6 +250,36 @@
         <h5>🎯 CTA</h5>
 
         <p>{{ content.cta }}</p>
+
+        <h5>
+
+            🎬 TikTok Script
+
+        </h5>
+
+        <pre style="
+        white-space: pre-wrap;
+        font-family: inherit;
+        ">
+
+        {{ content.tiktok_script }}
+
+        </pre>
+
+        <h5>
+
+            📢 Telegram Post
+
+        </h5>
+
+        <pre style="
+        white-space: pre-wrap;
+        font-family: inherit;
+        ">
+
+        {{ content.telegram_post }}
+
+        </pre>
       </div>
 
       <div class="card-ai mt-4">

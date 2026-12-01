@@ -46,9 +46,13 @@ def ai_generate(request):
                 content.problem_solution = description
                 content.cta = "Click the affiliate link to learn more."
                 content.tiktok_script = tiktok_script
+                content.telegram_post = telegram_post
                 content.hashtags = " ".join(hashtags)
 
                 content.save()
+
+                product.workflow_status = "READY"
+                product.save()
 
             else:
 
@@ -58,8 +62,12 @@ def ai_generate(request):
                     problem_solution=description,
                     cta="Click the affiliate link to learn more.",
                     tiktok_script=tiktok_script,
+                    telegram_post=telegram_post,
                     hashtags=" ".join(hashtags)
                 )
+
+                product.workflow_status = "READY"
+                product.save()
 
         return render(
             request,
@@ -88,6 +96,73 @@ def index(request):
     Головна сторінка AI‑модуля.
     """
     return render(request, "ai/index.html")
+
+
+def content_hub(request):
+
+    workflow_filter = request.GET.get(
+        "status",
+        "ALL"
+    )
+
+    latest_content_ids = []
+
+    seen_products = set()
+
+    all_contents = Content.objects.select_related(
+        "product"
+    ).order_by("-created_at")
+
+    for content in all_contents:
+
+        if content.product_id not in seen_products:
+
+            seen_products.add(content.product_id)
+
+            latest_content_ids.append(content.id)
+
+    contents = Content.objects.filter(
+        id__in=latest_content_ids
+    ).select_related(
+        "product"
+    )
+
+    if workflow_filter != "ALL":
+
+        contents = contents.filter(
+            product__workflow_status=workflow_filter
+        )
+
+    contents = contents.order_by("-created_at")
+
+    new_count = Product.objects.filter(
+        workflow_status="NEW"
+    ).count()
+
+    ready_count = Product.objects.filter(
+        workflow_status="READY"
+    ).count()
+
+    published_count = Product.objects.filter(
+        workflow_status="PUBLISHED"
+    ).count()
+
+    winner_count = Product.objects.filter(
+        workflow_status="WINNER"
+    ).count()
+
+    return render(
+        request,
+        "ai/content_hub.html",
+        {
+            "contents": contents,
+            "new_count": new_count,
+            "ready_count": ready_count,
+            "published_count": published_count,
+            "winner_count": winner_count,
+            "workflow_filter": workflow_filter,
+        }
+    )
 
 
 # --- DRF endpoint для API ---

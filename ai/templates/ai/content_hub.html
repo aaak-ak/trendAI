@@ -1,0 +1,448 @@
+{% extends "product_engine/base.html" %}
+
+{% block title %}
+Content Hub
+{% endblock %}
+
+{% block content %}
+
+<div class="card-ai">
+
+    <h1>
+        📚 Publish Center
+    </h1>
+
+    <p class="text-secondary">
+        Copy and publish AI content
+    </p>
+
+</div>
+
+<div class="row">
+
+    <div class="col-md-3">
+
+        <a
+            href="?status=READY"
+            class="dashboard-link">
+
+            <div
+                class="card-ai text-center"
+                style="min-height:120px;">
+
+                <h3>🆕</h3>
+
+                <div class="metric">
+                    {{ new_count }}
+                </div>
+
+                <small>NEW</small>
+
+            </div>
+
+        </a>
+
+    </div>
+
+    <div class="col-md-3">
+
+        <a
+            href="?status=READY"
+            class="dashboard-link">
+
+            <div
+                class="card-ai text-center"
+                style="min-height:120px;">
+
+                <h3>🤖</h3>
+
+                <div class="metric">
+
+                    {{ ready_count }}
+
+                </div>
+
+                <small>READY</small>
+
+            </div>
+
+        </a>
+
+    </div>
+
+    <div class="col-md-3">
+
+        <a
+            href="?status=READY"
+            class="dashboard-link">
+
+            <div
+                class="card-ai text-center"
+                style="min-height:120px;">
+
+                <h3>📤</h3>
+
+                <div class="metric">
+
+                    {{ published_count }}
+
+                </div>
+
+                <small>PUBLISHED</small>
+
+            </div>
+
+        </a>
+
+    </div>
+
+    <div class="col-md-3">
+
+        <a
+            href="?status=READY"
+            class="dashboard-link">
+
+            <div
+                class="card-ai text-center"
+                style="min-height:120px;">
+
+                <h3>💰</h3>
+
+                <div class="metric">
+
+                    {{ winner_count }}
+
+                </div>
+
+                <small>WINNER</small>
+
+            </div>
+
+        </a>
+
+    </div>
+
+</div>
+
+<div class="card-ai">
+
+    <h4 style="margin-bottom:20px;">
+        Workflow Filters
+    </h4>
+
+    <a
+        href="?status=ALL"
+        class="btn-trend btn-filter
+        {% if workflow_filter == 'ALL' %}btn-winner{% endif %}">
+        ALL
+    </a>
+
+    <a
+        href="?status=NEW"
+        class="btn-trend btn-filter
+        {% if workflow_filter == 'NEW' %}dashboard-active{% endif %}">
+
+
+        🆕 NEW
+
+    </a>
+
+    <a
+        href="?status=READY"
+        class="btn-trend btn-filter
+        {% if workflow_filter == 'READY' %}dashboard-active{% endif %}">
+
+        🤖 READY
+
+    </a>
+
+    <a
+        href="?status=PUBLISHED"
+        class="btn-trend btn-filter
+        {% if workflow_filter == 'PUBLISHED' %}dashboard-active{% endif %}">
+
+        📤 PUBLISHED
+
+    </a>
+
+    <a
+        href="?status=WINNER"
+        class="btn-trend btn-filter
+        {% if workflow_filter == 'WINNER' %}dashboard-active{% endif %}">
+
+        💰 WINNER
+
+    </a>
+
+</div>
+
+{% for content in contents %}
+
+<div class="card-ai">
+
+    <h3>
+        {{ content.product.title }}
+    </h3>
+
+        
+
+    {% if content.product.workflow_status == "NEW" %}
+
+        <span class="badge bg-primary">
+            🆕 NEW
+        </span>
+
+    {% elif content.product.workflow_status == "READY" %}
+
+    <span
+        class="badge"
+        style="
+            background:#8b5cf6;
+            color:white;
+        ">
+        🤖 READY
+    </span>
+
+    {% elif content.product.workflow_status == "PUBLISHED" %}
+
+        <span
+            class="badge"
+            style="
+                background:#f59e0b;
+                color:white;
+            ">
+            📤 PUBLISHED
+        </span>
+
+        {% elif content.product.workflow_status == "WINNER" %}
+
+            <span
+                class="badge"
+                style="
+                    background:#eab308;
+                    color:black;
+                ">
+                💰 WINNER
+            </span>
+
+    {% endif %}
+
+
+        <button
+            class="btn-trend"
+            onclick="copyAll(
+                '{{ content.id }}',
+                '{{ content.product.title|escapejs }}'
+            )">
+
+            🚀 Copy All Content
+
+        </button>
+
+        <hr>
+
+        <h5>
+            ⚡ Hook
+        </h5>
+
+        <textarea
+            id="hook-{{ content.id }}"
+            class="form-control"
+            rows="3"
+            readonly>{{ content.hook }}</textarea>
+
+        <button
+            class="btn-trend mt-2"
+            onclick="copyText('hook-{{ content.id }}')">
+
+            📋 Copy Hook
+
+        </button>
+
+
+        <h5>
+            🎬 TikTok Script
+        </h5>
+
+        <textarea
+            id="tiktok-{{ content.id }}"
+            class="form-control"
+            rows="8"
+            readonly>{{ content.tiktok_script }}</textarea>
+
+        <button
+            class="btn-trend mt-2"
+            onclick="copyText('tiktok-{{ content.id }}')">
+
+            📋 Copy TikTok
+
+        </button>
+
+
+        <h5>
+            📢 Telegram Post
+        </h5>
+
+        <textarea
+            id="telegram-{{ content.id }}"
+            class="form-control"
+            rows="8"
+            readonly>{{ content.telegram_post }}</textarea>
+
+        <button
+            class="btn-trend mt-2"
+            onclick="copyText('telegram-{{ content.id }}')">
+
+            📋 Copy Telegram
+
+        </button>
+
+
+        <a
+            href="/products/{{ content.product.id }}/"
+            class="btn-trend">
+
+            Open Product →
+
+        </a>
+
+    </div>
+
+{% empty %}
+
+<div class="card-ai">
+
+    <h3>
+        No content generated yet
+    </h3>
+
+</div>
+
+{% endfor %}
+
+<script>
+
+function copyAll(id, title) {
+
+    const hook =
+        document.getElementById("hook-" + id).value;
+
+    const tiktok =
+        document.getElementById("tiktok-" + id).value;
+
+    const telegram =
+        document.getElementById("telegram-" + id).value;
+
+    const text =
+
+`====================
+
+PRODUCT
+
+${title}
+
+====================
+
+HOOK
+
+${hook}
+
+====================
+
+TIKTOK SCRIPT
+
+${tiktok}
+
+====================
+
+TELEGRAM POST
+
+${telegram}
+
+====================`;
+
+    navigator.clipboard.writeText(text);
+
+    const existing =
+        document.getElementById("copy-toast");
+
+    if (existing) {
+        existing.remove();
+    }
+
+    const toast =
+        document.createElement("div");
+
+    toast.id = "copy-toast";
+
+    toast.innerText =
+        "🚀 Full content copied";
+
+    toast.style.position = "fixed";
+    toast.style.top = "20px";
+    toast.style.right = "20px";
+    toast.style.padding = "12px 18px";
+    toast.style.background = "#22c55e";
+    toast.style.color = "white";
+    toast.style.borderRadius = "12px";
+    toast.style.zIndex = "9999";
+
+    document.body.appendChild(toast);
+
+    setTimeout(() => {
+
+        toast.remove();
+
+    }, 2000);
+
+}
+
+
+
+function copyText(id) {
+
+    const textarea = document.getElementById(id);
+
+    navigator.clipboard.writeText(textarea.value);
+
+    const oldTitle = document.title;
+
+    document.title = "✅ Copied!";
+
+    const existing = document.getElementById("copy-toast");
+
+    if (existing) {
+        existing.remove();
+    }
+
+    const toast = document.createElement("div");
+
+    toast.id = "copy-toast";
+
+    toast.innerText = "✅ Content copied to clipboard";
+
+    toast.style.position = "fixed";
+    toast.style.top = "20px";
+    toast.style.right = "20px";
+    toast.style.padding = "12px 18px";
+    toast.style.background = "#22c55e";
+    toast.style.color = "white";
+    toast.style.borderRadius = "12px";
+    toast.style.zIndex = "9999";
+    toast.style.fontWeight = "600";
+
+    document.body.appendChild(toast);
+
+    setTimeout(() => {
+
+        toast.remove();
+
+        document.title = oldTitle;
+
+    }, 2000);
+
+}
+
+</script>
+
+{% endblock %}

@@ -250,8 +250,8 @@ def generate_scripts(title: str, count: int = 3):
 
         if "Air Pump" in title:
 
-            return [
-                """POV: Your tire pressure warning turns on.
+            return ["""
+            Your tire pressure warning turns on.
 
             No gas station nearby.
 
@@ -261,8 +261,9 @@ def generate_scripts(title: str, count: int = 3):
 
             Inflate your tire in minutes.
 
-            Every driver should keep one in the trunk."""
-        ]
+            Every driver should keep one in the trunk.
+            """
+            ]
 
         if "MagSafe" in title:
 
@@ -275,23 +276,24 @@ def generate_scripts(title: str, count: int = 3):
 
                 Strong.
 
-                Perfect for everyday use."""
+                Perfect for everyday use.
+                """
             ]
 
         if "LED" in title:
 
             return [
-                """Want your car interior to look amazing?
+            """Want your car interior to look amazing?
 
-                Plug in this mini LED projector.
+            Plug in this mini LED projector.
 
-                Instant starry sky effect.
+            Instant starry sky effect.
 
-                Cheap.
+            Cheap.
 
-                Simple.
+            Simple.
 
-                Viral."""
+            Viral."""
             ]
 
         return [
@@ -310,53 +312,53 @@ def generate_telegram_post(title: str):
     if "Air Pump" in title:
 
         return """
-🚗 Emergency Car Gadget
+            🚗 Emergency Car Gadget
 
-Low tire pressure during a trip?
+            Low tire pressure during a trip?
 
-This portable air compressor helps inflate tires in minutes.
+            This portable air compressor helps inflate tires in minutes.
 
-✅ Compact
-✅ Easy to use
-✅ Perfect for road trips
+            ✅ Compact
+            ✅ Easy to use
+            ✅ Perfect for road trips
 
-Check it out below 👇
-"""
+            Check it out below 👇
+            """
 
     if "MagSafe" in title:
 
         return """
-📱 Useful iPhone Accessory
+            📱 Useful iPhone Accessory
 
-This magnetic MagSafe holder provides a strong and secure grip.
+            This magnetic MagSafe holder provides a strong and secure grip.
 
-✅ Minimalist design
-✅ Strong magnet
-✅ Everyday convenience
+            ✅ Minimalist design
+            ✅ Strong magnet
+            ✅ Everyday convenience
 
-See more below 👇
-"""
+            See more below 👇
+            """
 
     if "LED" in title:
 
         return """
-✨ Viral Car Upgrade
+        ✨ Viral Car Upgrade
 
-Transform your car interior with a mini star projector.
+        Transform your car interior with a mini star projector.
 
-✅ Easy setup
-✅ Atmospheric lighting
-✅ Trending gadget
+        ✅ Easy setup
+        ✅ Atmospheric lighting
+        ✅ Trending gadget
 
-Check it out below 👇
-"""
+        Check it out below 👇
+        """
 
-    return f"""
-🔥 Trending Product
+        return f"""
+            🔥 Trending Product
 
-{title}
+            {title}
 
-Discover why people are talking about it.
+            Discover why people are talking about it.
 
-👇👇👇
-"""
+            👇👇👇
+            """
