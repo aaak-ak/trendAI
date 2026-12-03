@@ -76,88 +76,92 @@ Analytics
                 🔥 Product Performance
             </h3>
 
-            <table class="table mt-4">
+            <div class="table-responsive">
 
-                <thead>
+                <table class="table mt-4">
 
-                    <tr>
-
-                        <th>Product</th>
-
-                        <th>CTR</th>
-
-                        <th>Clicks</th>
-
-                        <th>Status</th>
-
-                    </tr>
-
-                </thead>
-
-                    <tbody>
-
-                        {% for p in products %}
+                    <thead>
 
                         <tr>
 
-                            <td>
-                                <a
-                                href="/products/{{ p.id }}/"
-                                style="
-                                color:#22d3ee;
-                                text-decoration:none;
-                                font-weight:600;">
-                                {{ p.title }}
-                                </a>
-                            </td>
+                            <th>Product</th>
 
-                            <td>
-                                {{ p.ctr }}%
-                            </td>
+                            <th>CTR</th>
 
-                            <td>
-                                {{ p.clicks }}
-                            </td>
+                            <th>Clicks</th>
 
-                            <td>
-
-                                {% if p.decision == "SCALE" %}
-
-                                <span class="badge bg-success">
-                                    🚀 SCALE
-                                </span>
-
-                                {% elif p.decision == "TEST" %}
-
-                                <span class="badge bg-warning text-dark">
-                                    🧪 TEST
-                                </span>
-
-                                {% else %}
-
-                                <span class="badge bg-danger">
-                                    ❌ KILL
-                                </span>
-
-                                {% endif %}
-
-                            </td>
+                            <th>Status</th>
 
                         </tr>
 
-                        {% empty %}
+                    </thead>
 
-                        <tr>
-                            <td colspan="4" class="text-center">
-                                No analytics data yet.
-                            </td>
-                        </tr>
+                        <tbody>
+
+                            {% for p in products %}
+
+                            <tr>
+
+                                <td>
+                                    <a
+                                    href="/products/{{ p.id }}/"
+                                    style="
+                                    color:#22d3ee;
+                                    text-decoration:none;
+                                    font-weight:600;">
+                                    {{ p.title }}
+                                    </a>
+                                </td>
+
+                                <td>
+                                    {{ p.ctr }}%
+                                </td>
+
+                                <td>
+                                    {{ p.clicks }}
+                                </td>
+
+                                <td>
+
+                                    {% if p.decision == "SCALE" %}
+
+                                    <span class="badge bg-success">
+                                        🚀 SCALE
+                                    </span>
+
+                                    {% elif p.decision == "TEST" %}
+
+                                    <span class="badge bg-warning text-dark">
+                                        🧪 TEST
+                                    </span>
+
+                                    {% else %}
+
+                                    <span class="badge bg-danger">
+                                        ❌ KILL
+                                    </span>
+
+                                    {% endif %}
+
+                                </td>
+
+                            </tr>
+
+                            {% empty %}
+
+                            <tr>
+                                <td colspan="4" class="text-center">
+                                    No analytics data yet.
+                                </td>
+                            </tr>
 
                         {% endfor %}
 
                     </tbody>
 
-            </table>
+                </table>
+
+            </div>
 
         </div>
 
