@@ -8,18 +8,22 @@ client = OpenAI(
 
 def ask_gpt(prompt: str) -> str:
 
-    response = client.chat.completions.create(
-        model="gpt-4o-mini",
-        messages=[
-            {
-                "role": "user",
-                "content": prompt
-            }
-        ]
-    )
+    try:
+        response = client.chat.completions.create(
+            model="gpt-4o-mini",
+            messages=[
+                {
+                    "role": "user",
+                    "content": prompt
+                }
+            ]
+        )
 
-    return response.choices[0].message.content
+        return response.choices[0].message.content
 
+    except Exception as e:
+        print("OPENAI ERROR:", e)
+        raise
 
 def generate_description(title: str) -> str:
 
@@ -178,8 +182,15 @@ def generate_captions(title: str, count: int = 5):
     try:
 
         prompt = f"""
-        Create {count} affiliate captions for:
+        Create a short affiliate product description.
+
+        Product:
         {title}
+
+        Write:
+        - 2-3 persuasive sentences
+        - highlight benefits
+        - suitable for affiliate marketing
         """
 
         result = ask_gpt(prompt)

@@ -17,9 +17,12 @@ def generate_ai_content(modeladmin, request, queryset):
         captions = generate_captions(product.title, count=2)
         scripts = generate_scripts(product.title, count=1)
 
-        Content.objects.create(product=product, hook=hooks[0])
-        Content.objects.create(product=product, problem_solution=captions[0])
-        Content.objects.create(product=product, cta=scripts[0])
+        Content.objects.create(
+            product=product,
+            hook=hooks[0] if hooks else "",
+            problem_solution=captions[0] if captions else "",
+            cta=scripts[0] if scripts else "",
+        )
 
 @admin.register(Product)
 class ProductAdmin(admin.ModelAdmin):

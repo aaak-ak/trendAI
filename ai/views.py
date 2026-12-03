@@ -20,6 +20,13 @@ def ai_generate(request):
 
         title = request.POST.get("title")
 
+        product = Product.objects.filter(title=title).first()
+
+        product_description = ""
+        if product:
+            product_description = product.description
+        print(product_description)    
+
         description = generate_description(title)
 
         hook = generate_hook(title)
