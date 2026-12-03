@@ -6,7 +6,7 @@ AI Result
 {% block content %}
 
 <div class="card-ai">
-  <h1>🤖 AI Results</h1>
+  <h1 class="page-title">🤖 AI Results</h1>
 
   <p class="text-secondary">
     Generated content for:
@@ -28,30 +28,35 @@ AI Result
 </div>
 
 <div class="card-ai">
-  <h3>🏷️ Hashtags</h3>
+    <h5>🏷️ Hashtags</h5>
 
-  <div>
-    {% for tag in hashtags %}
+    <div class="d-flex flex-wrap gap-2">
 
-    <span class="badge bg-primary me-2 mb-2"> {{ tag }} </span>
+        {% for hashtag in hashtags %}
 
-    {% endfor %}
-  </div>
+            <span class="badge bg-primary">
+                {{ hashtag }}
+            </span>
+
+        {% endfor %}
+
+    </div>
 </div>
 
 <div class="card-ai">
   <h3>🎬 TikTok Script</h3>
 
-  <pre style="white-space: pre-wrap">
-{{ tiktok_script }}
-    </pre
-  >
+  <pre class="mobile-pre">
+  {{ tiktok_script }}
+  </pre>
 </div>
 
 <div class="card-ai">
   <h3>📢 Telegram Post</h3>
 
-  <div style="white-space: pre-line">{{ telegram_post }}</div>
+  <div class="mobile-pre">
+    {{ telegram_post }}
+  </div>
 </div>
 
 <div class="card-ai">

@@ -1,12 +1,56 @@
 {% extends "product_engine/base.html" %}
+
 {% block content %}
-  <h2>Список трендів</h2>
-  <ul>
-    {% for trend in trends %}
-      <li>{{ trend.name }} ({{ trend.source }}) — популярність: {{ trend.popularity }}</li>
-    {% empty %}
-      <li>Трендів ще немає.</li>
-    {% endfor %}
-  </ul>
+
+<div class="card-ai">
+
+    <h2 class="mb-4">🔥 Trend Discovery</h2>
+
+    {% if trends %}
+
+        <div class="table-responsive">
+
+            <table class="table">
+
+                <thead>
+                    <tr>
+                        <th>Trend</th>
+                        <th>Source</th>
+                        <th>Popularity</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+
+                {% for trend in trends %}
+
+                    <tr>
+                        <td>{{ trend.name }}</td>
+                        <td>{{ trend.source }}</td>
+                        <td>
+                            <span class="badge bg-success">
+                                {{ trend.popularity }}
+                            </span>
+                        </td>
+                    </tr>
+
+                {% endfor %}
+
+                </tbody>
+
+            </table>
+
+        </div>
+
+    {% else %}
+
+        <div class="alert alert-info">
+            Трендів поки що немає.
+        </div>
+
+    {% endif %}
+
+</div>
+
 {% endblock %}
 

@@ -94,65 +94,68 @@ Analytics
 
                 </thead>
 
-                <tbody>
+                    <tbody>
 
-                    {% for p in products %}
+                        {% for p in products %}
 
-                    <tr>
+                        <tr>
 
-                        <td>
+                            <td>
+                                <a
+                                href="/products/{{ p.id }}/"
+                                style="
+                                color:#22d3ee;
+                                text-decoration:none;
+                                font-weight:600;">
+                                {{ p.title }}
+                                </a>
+                            </td>
 
-                            <a
-                               href="/products/{{ p.id }}/"
-                               style="
-                               color:#22d3ee;
-                               text-decoration:none;
-                               font-weight:600;">
+                            <td>
+                                {{ p.ctr }}%
+                            </td>
 
-                               {{ p.title }}
+                            <td>
+                                {{ p.clicks }}
+                            </td>
 
-                             </a>
+                            <td>
 
-                        </td>
+                                {% if p.decision == "SCALE" %}
 
+                                <span class="badge bg-success">
+                                    🚀 SCALE
+                                </span>
 
-                        <td>
-                            {{ p.ctr }}%
-                        </td>
+                                {% elif p.decision == "TEST" %}
 
-                        <td>
-                            {{ p.clicks }}
-                        </td>
+                                <span class="badge bg-warning text-dark">
+                                    🧪 TEST
+                                </span>
 
-                        <td>
+                                {% else %}
 
-                            {% if p.decision == "SCALE" %}
+                                <span class="badge bg-danger">
+                                    ❌ KILL
+                                </span>
 
-                            <span class="badge bg-success">
-                                🚀 SCALE
-                            </span>
+                                {% endif %}
 
-                            {% elif p.decision == "TEST" %}
+                            </td>
 
-                            <span class="badge bg-warning text-dark">
-                                🧪 TEST
-                            </span>
+                        </tr>
 
-                            {% else %}
+                        {% empty %}
 
-                            <span class="badge bg-danger">
-                                ❌ KILL
-                            </span>
+                        <tr>
+                            <td colspan="4" class="text-center">
+                                No analytics data yet.
+                            </td>
+                        </tr>
 
-                            {% endif %}
+                        {% endfor %}
 
-                        </td>
-
-                    </tr>
-
-                    {% endfor %}
-
-                </tbody>
+                    </tbody>
 
             </table>
 
@@ -192,6 +195,10 @@ Analytics
 
             <a href="/ai/" class="btn-trend d-block text-center mb-3">
                 Generate Content
+            </a>
+
+            <a href="/trends/" class="btn-trend d-block text-center mb-3">
+                Trend Discovery
             </a>
 
             <a href="/" class="btn-trend d-block text-center">

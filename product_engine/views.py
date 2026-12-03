@@ -6,7 +6,6 @@ from .models import Product
 from .serializers import ProductSerializer
 
 from analytics.models import Analytics
-from ai.models import Content
 
 
 class ProductViewSet(viewsets.ModelViewSet):
