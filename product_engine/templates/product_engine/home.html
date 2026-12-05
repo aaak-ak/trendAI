@@ -185,25 +185,32 @@
 
                 <tbody>
 
-                    {% for product in products %}
+                    {% if products %}
 
-                    <tr>
+                        {% for product in products %}
+                        <tr>
+                            <td>
+                                {{ product.title }}
+                            </td>
+                            <td>
+                                <span class="badge bg-success">
+                                    SCALE
+                                </span>
+                            </td>
+                        </tr>
+                        {% endfor %}
 
-                        <td>
-                            {{ product.title }}
-                        </td>
+                    {% else %}
 
-                        <td>
+                        <tr>
+                            <td colspan="2" class="text-center">
+                                No products available yet.
+                                <br>
+                                Waiting for AliExpress import.
+                            </td>
+                        </tr>
 
-                            <span class="badge bg-success">
-                                SCALE
-                            </span>
-
-                        </td>
-
-                    </tr>
-
-                    {% endfor %}
+                    {% endif %}
 
                 </tbody>
 
@@ -234,17 +241,14 @@
         </div>
 
         <div class="card-ai">
-
             <h4>
                 🏆 Winner Products
             </h4>
 
             <hr>
 
-            <p>🚀 Wireless Earbuds</p>
-            <p>🚀 Smart Band</p>
-            <p>🚀 Portable Fan</p>
-
+            <p>No winner products yet.</p>
+            <small>Waiting for AliExpress import.</small>
         </div>
 
     </div>

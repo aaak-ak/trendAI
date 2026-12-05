@@ -16,21 +16,27 @@ def dashboard(request):
 
     # Формуємо список даних для шаблону
     data = []
+
     for p in products:
         # беремо перший об'єкт аналітики для продукту (або None)
         analytics = p.analytics.first()
 
-        # обчислюємо CTR на льоту (clicks/views * 100)
-        ctr = (analytics.clicks / analytics.views * 100) if analytics and analytics.views > 0 else 0
+        # обчислюємо CTR
+        ctr = (
+            analytics.clicks / analytics.views * 100
+            if analytics and analytics.views > 0
+            else 0
+        )
+
         clicks = analytics.clicks if analytics else 0
 
-    data.append({
-        "id": p.id,
-        "title": p.title,
-        "ctr": ctr,
-        "clicks": clicks,
-        "decision": score(p)
-    })
+        data.append({
+            "id": p.id,
+            "title": p.title,
+            "ctr": ctr,
+            "clicks": clicks,
+            "decision": score(p),
+        })
 
     # Підрахунок для summary
     summary = {
@@ -39,11 +45,14 @@ def dashboard(request):
         "kill": sum(1 for d in data if d["decision"] == "KILL"),
     }
 
-    # Передаємо дані у шаблон
-    return render(request, "analytics/dashboard.html", {
-        "products": data,
-        "summary": summary
-    })
+    return render(
+        request,
+        "analytics/dashboard.html",
+        {
+            "products": data,
+            "summary": summary,
+        },
+    )
 
 
 def track_click(request, pk):
