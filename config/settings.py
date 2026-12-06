@@ -23,6 +23,9 @@ if not DEBUG:
 
 ALLOWED_HOSTS = [host.strip() for host in os.getenv("DJANGO_ALLOWED_HOSTS", "").split(",") if host]
 
+# AliExpress API
+ALIEXPRESS_APP_KEY = os.getenv("ALIEXPRESS_APP_KEY")
+ALIEXPRESS_APP_SECRET = os.getenv("ALIEXPRESS_APP_SECRET")
 
 # Довіряти Railway-проксі
 SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
