@@ -13,9 +13,12 @@ def health_check(request):
     return JsonResponse({"status": "ok"})
 
 def aliexpress_callback(request):
+    code = request.GET.get("code")
+
     return JsonResponse({
         "status": "ok",
-        "message": "AliExpress callback endpoint"
+        "code": code,
+        "all_params": dict(request.GET)
     })
 
 # Router для DRF
