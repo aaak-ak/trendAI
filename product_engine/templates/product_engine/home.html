@@ -4,7 +4,7 @@
 
 {% block content %}
 
-<div class="card-ai">
+<div class="card-ai h-100">
 
     <div class="row align-items-center">
 
@@ -168,53 +168,83 @@
 
     <div class="col-lg-8">
 
-        <div class="card-ai">
+        <<div class="card-ai h-100 d-flex flex-column p-3">
 
             <h3>
                 🔥 Top Products
             </h3>
 
-            <table class="table mt-3">
+            <div class="row mt-3">
 
-                <thead>
-                    <tr>
-                        <th>Product</th>
-                        <th>Status</th>
-                    </tr>
-                </thead>
+                {% for product in products %}
 
-                <tbody>
+                <div class="col-md-4 col-md-6 mb-4">
 
-                    {% if products %}
+                    <div class="card-ai h-100 d-flex flex-column">
 
-                        {% for product in products %}
-                        <tr>
-                            <td>
-                                {{ product.title }}
-                            </td>
-                            <td>
-                                <span class="badge bg-success">
-                                    SCALE
-                                </span>
-                            </td>
-                        </tr>
-                        {% endfor %}
+                        {% if product.image_url %}
+                            <img
+                                src="{{ product.image_url }}"
+                                class="img-fluid mb-3"
+                                style="
+                                height:180px;
+                                width:100%;
+                                object-fit:contain;
+                                background:#111827;
+                                border-radius:12px;">
+                        {% endif %}
 
-                    {% else %}
+                        <h6 style="
+                            height:70px;
+                            overflow:hidden;
+                            font-weight:600;
+                            line-height:1.4;">
+                            {{ product.title }}
+                        </h6>
 
-                        <tr>
-                            <td colspan="2" class="text-center">
-                                No products available yet.
-                                <br>
-                                Waiting for AliExpress import.
-                            </td>
-                        </tr>
+                        <p class="mb-1">
+                            💰 <strong>${{ product.price }}</strong>
+                        </p>
 
-                    {% endif %}
+                        <p class="mb-1">
+                            📈 Commission:
+                            {{ product.commission_rate|default:"-" }}
+                        </p>
 
-                </tbody>
+                        <p class="mb-3">
+                            🏪 {{ product.platform }}
+                        </p>
 
-            </table>
+                        <a
+                            href="{% url 'product_detail' product.pk %}"
+                            class="btn-trend text-center"
+                            style="
+                                margin-top:auto;
+                                display:block;
+                            ">
+                            View Product
+                        </a>
+
+                    </div>
+
+                </div>
+
+                {% empty %}
+
+                <div class="col-12">
+
+                    <div class="btn-trend text-center mt-auto"
+                        style="display:block;">
+
+                        No products available yet.
+
+                    </div>
+
+                </div>
+
+                {% endfor %}
+
+            </div>
 
         </div>
 

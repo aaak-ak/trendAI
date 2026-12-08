@@ -2,6 +2,7 @@ from django.contrib import admin
 from product_engine.models import Product
 from ai.models import Content
 from ai.services import generate_hooks, generate_captions, generate_scripts
+from django.utils.html import format_html
 
 # Inline‑редагування контенту прямо всередині продукту
 class ContentInline(admin.TabularInline):
@@ -26,16 +27,62 @@ def generate_ai_content(modeladmin, request, queryset):
 
 @admin.register(Product)
 class ProductAdmin(admin.ModelAdmin):
-    list_display = ("title", "price", "has_content")
-    list_editable = ("price",)
-    search_fields = ("title",)
-    list_filter = ("price",)
-    ordering = ("title",)
+    list_display = (
+        "product_image",
+        "title",
+        "platform",
+        "price",
+        "commission_rate",
+        "aliexpress_id",
+        "workflow_status",
+        "has_content",
+    )
+
+    list_editable = (
+        "price",
+        "workflow_status",
+    )
+
+    search_fields = (
+        "title",
+        "aliexpress_id",
+        "asin",
+    )
+
+    list_filter = (
+        "platform",
+        "workflow_status",
+    )
+
+    ordering = ("-id",)
+
+    readonly_fields = (
+        "affiliate_link",
+        "aliexpress_id",
+        "asin",
+        "ebay_id",
+        "etsy_id",
+    )
+
     inlines = [ContentInline]
-    actions = [generate_ai_content]  # кнопка для генерації контенту
+
+    actions = [generate_ai_content]
+
+    def product_image(self, obj):
+        if obj.image_url:
+            return format_html(
+                '<img src="{}" width="70" height="70" style="object-fit:contain;border-radius:6px;" />',
+                obj.image_url,
+            )
+        return "-"
+
+    product_image.short_description = "Photo"
+
 
     def has_content(self, obj):
         return Content.objects.filter(product=obj).exists()
+
     has_content.boolean = True
     has_content.short_description = "Has Content?"
 
+    

@@ -43,6 +43,17 @@ class Product(models.Model):
         default="NEW",
     )
 
+    image_url = models.URLField(
+        blank=True,
+        null=True
+    )
+
+    commission_rate = models.CharField(
+        max_length=50,
+        blank=True,
+        null=True
+    )
+
     def save(self, *args, **kwargs):
         # генеруємо affiliate_link тільки якщо воно пусте
         if not self.affiliate_link:
