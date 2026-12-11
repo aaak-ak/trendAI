@@ -15,7 +15,6 @@ from .services import (
 )
 
 from product_engine.models import Product
-from ai.aliexpress_service import import_products
 
 # --- Django views для HTML ---
 def ai_generate(request):
@@ -120,6 +119,8 @@ def import_products_page(request):
 @require_POST
 def import_products_submit(request):
 
+    from ai.aliexpress_service import import_products
+    
     keyword = request.POST.get(
         "keyword",
         ""
