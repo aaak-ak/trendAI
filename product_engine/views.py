@@ -17,6 +17,10 @@ def home(request):
 
     products = Product.objects.all()
 
+    winner_products = Product.objects.filter(
+        workflow_status="WINNER"
+    )[:5]
+
     products_count = Product.objects.count()
 
     content_count = Content.objects.count()
@@ -51,6 +55,8 @@ def home(request):
     context = {
 
         "products": products,
+
+        "winner_products": winner_products,
 
         "products_count": products_count,
 
@@ -131,4 +137,26 @@ def mark_winner(request, pk):
     return redirect(
         "product_detail",
         pk=product.pk
+    )
+
+    
+def buy_product(request, pk):
+
+    product = get_object_or_404(
+        Product,
+        pk=pk
+    )
+
+    analytics, created = Analytics.objects.get_or_create(
+        product=product
+    )
+
+    analytics.clicks += 1
+
+    analytics.save(
+        update_fields=["clicks"]
+    )
+
+    return redirect(
+        product.affiliate_link
     )

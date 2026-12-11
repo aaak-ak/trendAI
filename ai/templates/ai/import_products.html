@@ -1,0 +1,63 @@
+{% extends "product_engine/base.html" %}
+
+{% block title %}
+Import Products
+{% endblock %}
+
+{% block content %}
+
+<div class="card-ai">
+
+    <h1>
+        📦 Import AliExpress Products
+    </h1>
+
+    <p>
+        Import products directly from AliExpress
+        using a search keyword.
+    </p>
+
+    <form
+        method="post"
+        action="{% url 'ai:import_products_submit' %}">
+
+        {% csrf_token %}
+
+        <input
+            type="text"
+            name="keyword"
+            class="form-control"
+            placeholder="smart watch"
+            value="{{ keyword|default:'' }}">
+
+        <button
+            type="submit"
+            class="btn-trend mt-3">
+
+            Import Products
+
+        </button>
+
+    </form>
+
+    {% if result %}
+
+        <div class="mt-4">
+
+            ✅ Found: {{ result.found }} products
+
+            <br>
+
+            ✅ New: {{ result.imported }} products
+
+            <br>
+
+            ✅ Updated: {{ result.updated }} products
+
+        </div>
+
+    {% endif %}
+
+</div>
+
+{% endblock %}

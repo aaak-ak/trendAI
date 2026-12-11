@@ -22,42 +22,64 @@ Analytics
 
 <div class="row">
 
-    <div class="col-md-4">
+    <div class="col-md-3">
 
         <div class="card-ai">
 
-            <small>🚀 Winners</small>
+            <small>📦 Products</small>
 
             <div class="metric">
-                {{ summary.scale }}
+
+                {{ products|length }}
+
             </div>
 
         </div>
 
     </div>
 
-    <div class="col-md-4">
+    <div class="col-md-3">
 
         <div class="card-ai">
 
-            <small>🧪 Testing</small>
+            <small>👀 Views</small>
 
             <div class="metric">
-                {{ summary.test }}
+
+                {{ total_views }}
+
             </div>
 
         </div>
 
     </div>
 
-    <div class="col-md-4">
+    <div class="col-md-3">
 
         <div class="card-ai">
 
-            <small>❌ Kill List</small>
+            <small>🖱 Clicks</small>
 
             <div class="metric">
-                {{ summary.kill }}
+
+                {{ total_clicks }}
+
+            </div>
+
+        </div>
+
+    </div>
+
+    <div class="col-md-3">
+
+        <div class="card-ai">
+
+            <small>🎯 Avg CTR</small>
+
+            <div class="metric">
+
+                {{ avg_ctr }}%
+
             </div>
 
         </div>
@@ -65,6 +87,117 @@ Analytics
     </div>
 
 </div>
+
+<div class="row mt-4">
+
+    <div class="col-md-4">
+
+        <div class="card-ai">
+
+            <h5>🥇 Best CTR</h5>
+
+            {% if best_ctr %}
+
+                <p class="mt-3">
+                    {{ best_ctr.title|truncatechars:40 }}
+                </p>
+
+                <strong>
+                    {{ best_ctr.ctr|floatformat:2 }}%
+                </strong>
+
+            {% endif %}
+
+        </div>
+
+    </div>
+
+    <div class="col-md-4">
+
+        <div class="card-ai">
+
+            <h5>👀 Most Viewed</h5>
+
+            {% if most_viewed %}
+
+                <p class="mt-3">
+                    {{ most_viewed.title|truncatechars:40 }}
+                </p>
+
+                <strong>
+                    {{ most_viewed.views }}
+                    views
+                </strong>
+
+            {% endif %}
+
+        </div>
+
+    </div>
+
+    <div class="col-md-4">
+
+        <div class="card-ai">
+
+            <h5>🖱 Most Clicked</h5>
+
+            {% if most_clicked %}
+
+                <p class="mt-3">
+                    {{ most_clicked.title|truncatechars:40 }}
+                </p>
+
+                <strong>
+                    {{ most_clicked.clicks }}
+                    clicks
+                </strong>
+
+            {% endif %}
+
+        </div>
+
+    </div>
+
+</div>
+
+<div class="card-ai mt-4">
+
+    <h4>
+        🏆 Winner Candidates
+    </h4>
+
+    <hr>
+
+    {% for p in winner_candidates %}
+
+        <p>
+
+            <strong>
+                {{ p.title|truncatechars:40 }}
+            </strong>
+
+            <br>
+
+            CTR:
+            {{ p.ctr|floatformat:2 }}%
+
+            <br>
+
+            Clicks:
+            {{ p.clicks }}
+
+        </p>
+
+    {% empty %}
+
+        <p>
+            No candidates yet.
+        </p>
+
+    {% endfor %}
+
+</div>
+
 
 <div class="row mt-4">
 
@@ -85,6 +218,8 @@ Analytics
                         <tr>
 
                             <th>Product</th>
+
+                            <th>Views</th>
 
                             <th>CTR</th>
 
@@ -111,6 +246,10 @@ Analytics
                                     font-weight:600;">
                                     {{ p.title }}
                                     </a>
+                                </td>
+
+                                <td>
+                                    {{ p.views }}
                                 </td>
 
                                 <td>

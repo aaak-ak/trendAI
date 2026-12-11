@@ -29,14 +29,60 @@ def dashboard(request):
         )
 
         clicks = analytics.clicks if analytics else 0
+        views = analytics.views if analytics else 0
 
         data.append({
             "id": p.id,
             "title": p.title,
+            "views": views,
             "ctr": ctr,
             "clicks": clicks,
             "decision": score(p),
         })
+
+    data = sorted(
+        data,
+        key=lambda x: x["ctr"],
+        reverse=True
+    )
+
+    winner_candidates = [
+        p for p in data
+        if p["ctr"] >= 10
+        and p["clicks"] >= 2
+    ]
+
+    total_views = sum(
+    d["views"] for d in data
+    )
+
+    total_clicks = sum(
+        d["clicks"] for d in data
+    )
+
+    avg_ctr = (
+        total_clicks / total_views * 100
+        if total_views > 0
+        else 0
+    )
+
+    best_ctr = max(
+        data,
+        key=lambda x: x["ctr"],
+        default=None
+    )
+
+    most_viewed = max(
+        data,
+        key=lambda x: x["views"],
+        default=None
+    )
+
+    most_clicked = max(
+        data,
+        key=lambda x: x["clicks"],
+        default=None
+    )
 
     # Підрахунок для summary
     summary = {
@@ -44,13 +90,20 @@ def dashboard(request):
         "test": sum(1 for d in data if d["decision"] == "TEST"),
         "kill": sum(1 for d in data if d["decision"] == "KILL"),
     }
-
+    
     return render(
         request,
         "analytics/dashboard.html",
         {
             "products": data,
             "summary": summary,
+            "total_views": total_views,
+            "total_clicks": total_clicks,
+            "avg_ctr": round(avg_ctr, 2),
+            "best_ctr": best_ctr,
+            "most_viewed": most_viewed,
+            "most_clicked": most_clicked,
+            "winner_candidates": winner_candidates,
         },
     )
 

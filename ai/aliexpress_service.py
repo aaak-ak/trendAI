@@ -58,9 +58,17 @@ def search_products(keyword, page=1, page_size=10):
 
 
 def import_products(keyword, limit=10):
-    products = search_products(keyword, page_size=limit)
+
+    products = search_products(
+        keyword,
+        page_size=limit
+    )
+
+    found = len(products)
 
     imported = 0
+
+    updated = 0
 
     for item in products:
 
@@ -78,10 +86,20 @@ def import_products(keyword, limit=10):
         )
 
         if created:
+
             imported += 1
+
         else:
+
+            updated += 1
+
             product.image_url = item["image"]
             product.commission_rate = item["commission_rate"]
+
             product.save()
 
-    return imported
+    return {
+        "found": found,
+        "imported": imported,
+        "updated": updated,
+    }

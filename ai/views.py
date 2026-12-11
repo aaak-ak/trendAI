@@ -1,7 +1,11 @@
 from django.shortcuts import render
+from django.views.decorators.http import require_POST
+
 from rest_framework import viewsets
+
 from ai.models import Content
 from ai.serializers import ContentSerializer
+
 from .services import (
     generate_description,
     generate_hook,
@@ -9,7 +13,9 @@ from .services import (
     generate_scripts,
     generate_telegram_post,
 )
+
 from product_engine.models import Product
+from ai.aliexpress_service import import_products
 
 # --- Django views для HTML ---
 def ai_generate(request):
@@ -104,6 +110,39 @@ def index(request):
     """
     return render(request, "ai/index.html")
 
+def import_products_page(request):
+
+    return render(
+        request,
+        "ai/import_products.html"
+    )
+
+@require_POST
+def import_products_submit(request):
+
+    keyword = request.POST.get(
+        "keyword",
+        ""
+    ).strip()
+
+    result = None
+
+    if keyword:
+
+        result = import_products(
+            keyword
+        )
+
+        print("IMPORT RESULT:", result)
+
+    return render(
+        request,
+        "ai/import_products.html",
+        {
+            "result": result,
+            "keyword": keyword,
+        }
+    )
 
 def content_hub(request):
 
@@ -171,13 +210,15 @@ def content_hub(request):
         }
     )
 
-
 # --- DRF endpoint для API ---
 class ContentViewSet(viewsets.ReadOnlyModelViewSet):
     """
     API endpoint для перегляду AI‑контенту.
     Повертає JSON зі списком контенту.
     """
-    queryset = Content.objects.all().order_by("-created_at")
-    serializer_class = ContentSerializer
 
+    queryset = Content.objects.all().order_by(
+        "-created_at"
+    )
+
+    serializer_class = ContentSerializer
