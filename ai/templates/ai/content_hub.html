@@ -239,6 +239,26 @@ Content Hub
 
         </button>
 
+        {% if content.product.workflow_status == "READY" %}
+
+        <form
+            method="post"
+            action="{% url 'ai:publish_content' content.product.id %}">
+
+            {% csrf_token %}
+
+            <button
+                type="submit"
+                class="btn-trend mt-2">
+
+                📤 Publish
+
+            </button>
+
+        </form>
+
+        {% endif %}
+
         <hr>
 
         <h5>

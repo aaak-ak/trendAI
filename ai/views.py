@@ -1,11 +1,8 @@
-from django.shortcuts import render
+from django.shortcuts import render, redirect
 from django.views.decorators.http import require_POST
-
 from rest_framework import viewsets
-
 from ai.models import Content
 from ai.serializers import ContentSerializer
-
 from .services import (
     generate_description,
     generate_hook,
@@ -13,8 +10,8 @@ from .services import (
     generate_scripts,
     generate_telegram_post,
 )
-
 from product_engine.models import Product
+
 
 # --- Django views для HTML ---
 def ai_generate(request):
@@ -143,6 +140,21 @@ def import_products_submit(request):
             "result": result,
             "keyword": keyword,
         }
+    )
+
+@require_POST
+def publish_content(request, product_id):
+
+    product = Product.objects.get(
+        id=product_id
+    )
+
+    product.workflow_status = "PUBLISHED"
+
+    product.save()
+
+    return redirect(
+        "ai:content_hub"
     )
 
 def content_hub(request):

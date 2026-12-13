@@ -8,6 +8,7 @@ from ai.views import (
     content_hub,
     import_products_page,
     import_products_submit,
+    publish_content,
 )
 
 app_name = "ai"
@@ -55,5 +56,11 @@ urlpatterns = [
     path(
         "api/",
         include(router.urls)
+    ),
+
+    path(
+    "publish/<int:product_id>/",
+    publish_content,
+    name="publish_content",
     ),
 ]
