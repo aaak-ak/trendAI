@@ -12,6 +12,18 @@ from ai.views import (
     mark_winner,
 )
 
+from ai.views import (
+    ContentViewSet,
+    ai_generate,
+    index,
+    content_hub,
+    import_products_page,
+    import_products_submit,
+    publish_content,
+    mark_winner,
+    bulk_publish,
+)
+
 app_name = "ai"
 
 # DRF router для API
@@ -63,6 +75,12 @@ urlpatterns = [
     "publish/<int:product_id>/",
     publish_content,
     name="publish_content",
+    ),
+
+    path(
+    "bulk-publish/",
+    bulk_publish,
+    name="bulk_publish",
     ),
 
     path(

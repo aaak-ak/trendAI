@@ -158,6 +158,24 @@ def publish_content(request, product_id):
     )
 
 @require_POST
+def bulk_publish(request):
+
+    product_ids = request.POST.getlist(
+        "product_ids"
+    )
+
+    Product.objects.filter(
+        id__in=product_ids,
+        workflow_status="READY",
+    ).update(
+        workflow_status="PUBLISHED"
+    )
+
+    return redirect(
+        "ai:content_hub"
+    )    
+
+@require_POST
 def mark_winner(request, product_id):
 
     product = Product.objects.get(

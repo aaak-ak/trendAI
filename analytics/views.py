@@ -31,6 +31,14 @@ def dashboard(request):
         clicks = analytics.clicks if analytics else 0
         views = analytics.views if analytics else 0
 
+        if (
+            p.workflow_status == "PUBLISHED"
+            and ctr >= 10
+            and clicks >= 2
+        ):
+            p.workflow_status = "WINNER"
+            p.save()
+
         data.append({
             "id": p.id,
             "title": p.title,

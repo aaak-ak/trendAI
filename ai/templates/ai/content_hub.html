@@ -176,6 +176,20 @@ Content Hub
 
 </div>
 
+<form
+    method="post"
+    action="{% url 'ai:bulk_publish' %}">
+
+    {% csrf_token %}
+
+    <button
+        type="submit"
+        class="btn-trend mb-3">
+
+        📤 Publish Selected
+
+    </button>
+
 {% for content in contents %}
 
 <div class="card-ai">
@@ -184,7 +198,20 @@ Content Hub
         {{ content.product.title }}
     </h3>
 
-        
+    {% if content.product.workflow_status == "READY" %}
+
+        <div class="mb-2">
+
+            <input
+                type="checkbox"
+                name="product_ids"
+                value="{{ content.product.id }}">
+
+            Publish this product
+
+        </div>
+
+    {% endif %}    
 
     {% if content.product.workflow_status == "NEW" %}
 
@@ -359,6 +386,8 @@ Content Hub
 </div>
 
 {% endfor %}
+
+</form>
 
 <script>
 
