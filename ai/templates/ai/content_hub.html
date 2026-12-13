@@ -259,6 +259,26 @@ Content Hub
 
         {% endif %}
 
+        {% if content.product.workflow_status == "PUBLISHED" %}
+
+        <form
+            method="post"
+            action="{% url 'ai:mark_winner' content.product.id %}">
+
+            {% csrf_token %}
+
+            <button
+                type="submit"
+                class="btn-trend mt-2">
+
+                🏆 Mark Winner
+
+            </button>
+
+        </form>
+
+        {% endif %}
+
         <hr>
 
         <h5>

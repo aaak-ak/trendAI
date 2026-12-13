@@ -9,6 +9,7 @@ from ai.views import (
     import_products_page,
     import_products_submit,
     publish_content,
+    mark_winner,
 )
 
 app_name = "ai"
@@ -62,5 +63,11 @@ urlpatterns = [
     "publish/<int:product_id>/",
     publish_content,
     name="publish_content",
+    ),
+
+    path(
+    "winner/<int:product_id>/",
+    mark_winner,
+    name="mark_winner",
     ),
 ]

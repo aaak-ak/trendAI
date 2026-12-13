@@ -157,6 +157,21 @@ def publish_content(request, product_id):
         "ai:content_hub"
     )
 
+@require_POST
+def mark_winner(request, product_id):
+
+    product = Product.objects.get(
+        id=product_id
+    )
+
+    product.workflow_status = "WINNER"
+
+    product.save()
+
+    return redirect(
+        "ai:content_hub"
+    )
+
 def content_hub(request):
 
     workflow_filter = request.GET.get(
