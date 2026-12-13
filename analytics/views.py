@@ -98,6 +98,10 @@ def dashboard(request):
         "test": sum(1 for d in data if d["decision"] == "TEST"),
         "kill": sum(1 for d in data if d["decision"] == "KILL"),
     }
+
+    winner_products = Product.objects.filter(
+    workflow_status="WINNER"
+    )
     
     return render(
         request,
@@ -112,6 +116,7 @@ def dashboard(request):
             "most_viewed": most_viewed,
             "most_clicked": most_clicked,
             "winner_candidates": winner_candidates,
+            "winner_products": winner_products,
         },
     )
 

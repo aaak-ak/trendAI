@@ -198,6 +198,47 @@ Analytics
 
 </div>
 
+<div class="card-ai mt-4">
+
+    <h4>
+        💰 Confirmed Winners
+    </h4>
+
+    <hr>
+
+    {% for winner in winner_products %}
+
+        <p>
+
+            <strong>
+                {{ winner.title|truncatechars:40 }}
+            </strong>
+
+            <br>
+
+            Status:
+            💰 WINNER
+
+            <br>
+
+            <a
+                href="/products/{{ winner.id }}/">
+
+                Open Product →
+
+            </a>
+
+        </p>
+
+    {% empty %}
+
+        <p>
+            No winners yet.
+        </p>
+
+    {% endfor %}
+
+</div>
 
 <div class="row mt-4">
 
