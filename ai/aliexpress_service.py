@@ -1,6 +1,13 @@
 import os
 from product_engine.models import Product
-
+from ai.models import Content
+from ai.services import (
+    generate_description,
+    generate_hook,
+    generate_hashtags,
+    generate_scripts,
+    generate_telegram_post,
+)
 from iop.base import IopClient, IopRequest
 
 
@@ -88,6 +95,48 @@ def import_products(keyword, limit=10):
         if created:
 
             imported += 1
+
+            try:
+
+                description = generate_description(
+                     product.title
+                )
+
+                hook = generate_hook(
+                    product.title
+                )
+
+                hashtags = generate_hashtags(
+                    product.title
+                )
+
+                tiktok_script = generate_scripts(
+                    product.title
+                )[0]
+
+                telegram_post = generate_telegram_post(
+                    product.title
+                )
+
+                Content.objects.create(
+                    product=product,
+                    hook=hook,
+                    problem_solution=description,
+                    cta="Click the affiliate link to learn more.",
+                    tiktok_script=tiktok_script,
+                    telegram_post=telegram_post,
+                    hashtags=" ".join(hashtags),
+                )
+
+                product.workflow_status = "READY"
+                product.save()
+
+            except Exception as e:
+
+                print(
+                    "AUTO CONTENT ERROR:",
+                    e
+                )
 
         else:
 
