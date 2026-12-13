@@ -252,7 +252,10 @@ Analytics
 
             <div class="table-responsive">
 
-                <table class="table mt-4">
+                <table class="table mt-4" style="
+                        table-layout: fixed;
+                        width: 100%;
+                    ">
 
                     <thead>
 
@@ -278,15 +281,24 @@ Analytics
 
                             <tr>
 
-                                <td>
-                                    <a
-                                    href="/products/{{ p.id }}/"
+                                <td
                                     style="
-                                    color:#22d3ee;
-                                    text-decoration:none;
-                                    font-weight:600;">
-                                    {{ p.title }}
+                                        max-width:300px;
+                                        word-break:break-word;
+                                    ">
+
+                                    <a
+                                        href="/products/{{ p.id }}/"
+                                        style="
+                                            color:#22d3ee;
+                                            text-decoration:none;
+                                            font-weight:600;
+                                        ">
+
+                                        {{ p.title|truncatechars:50 }}
+
                                     </a>
+
                                 </td>
 
                                 <td>
