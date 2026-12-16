@@ -522,7 +522,54 @@ def create_video_from_gallery(product):
             image_path
         )
 
-    return image_paths
+    list_file = (
+        media_dir /
+        f"product_{product.id}_list.txt"
+    )
+
+    with open(list_file, "w") as f:
+
+        for image_path in image_paths:
+
+            f.write(
+                f"file '{image_path.resolve()}'\n"
+            )
+
+            f.write(
+                "duration 3\n"
+            )
+
+        f.write(
+            f"file '{image_paths[-1].resolve()}'\n"
+        )
+
+    output_video = (
+        media_dir /
+        f"product_{product.id}.mp4"
+    )
+
+    command = [
+        "ffmpeg",
+        "-y",
+        "-f", "concat",
+        "-safe", "0",
+        "-i", str(list_file),
+        "-vf",
+        (
+            "scale=1080:1920:"
+            "force_original_aspect_ratio=decrease,"
+            "pad=1080:1920:(ow-iw)/2:(oh-ih)/2"
+        ),
+        "-pix_fmt", "yuv420p",
+        str(output_video)
+    ]
+
+    subprocess.run(
+        command,
+        check=True
+    )
+
+    return output_video
 
 def save_video_record(product, video_path):
 
