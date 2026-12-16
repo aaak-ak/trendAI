@@ -5,6 +5,7 @@ import subprocess
 from pathlib import Path
 from openai import OpenAI
 from ai.models import Video
+from ai.models import Content
 from django.core.files import File
 from product_engine.models import ProductImage
 
@@ -494,6 +495,19 @@ def create_video_from_gallery(product):
         parents=True,
         exist_ok=True
     )
+
+    content = Content.objects.filter(
+        product=product
+    ).first()
+
+    if content and content.hook:
+
+        overlay_text = content.hook.split(":")[0]
+
+        overlay_text = overlay_text[:50]
+
+    else:
+        overlay_text = product.title[:50]
 
     images = ProductImage.objects.filter(
         product=product
