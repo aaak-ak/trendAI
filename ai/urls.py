@@ -10,18 +10,8 @@ from ai.views import (
     import_products_submit,
     publish_content,
     mark_winner,
-)
-
-from ai.views import (
-    ContentViewSet,
-    ai_generate,
-    index,
-    content_hub,
-    import_products_page,
-    import_products_submit,
-    publish_content,
-    mark_winner,
     bulk_publish,
+    generate_video,
 )
 
 app_name = "ai"
@@ -88,4 +78,11 @@ urlpatterns = [
     mark_winner,
     name="mark_winner",
     ),
+
+    path(
+        "video/generate/<int:product_id>/",
+        generate_video,
+        name="generate_video",
+    ),
+
 ]

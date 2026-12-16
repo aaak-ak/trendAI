@@ -306,6 +306,43 @@ Content Hub
 
         {% endif %}
 
+                <!-- Generate Video -->
+        <form
+            method="post"
+            action="{% url 'ai:generate_video' content.product.id %}">
+
+            {% csrf_token %}
+
+            <button
+                type="submit"
+                class="btn-trend mt-2"
+                onclick="this.disabled=true; this.innerText='Generating Video...'; this.form.submit();">
+
+                🎬 Generate Video
+
+            </button>
+
+        </form>
+
+                <!-- View latest ready video -->
+        {% if content.latest_video %}
+
+        <a
+            href="{{ content.latest_video.video_file.url }}"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="btn-trend mt-2"
+            style="
+                display:inline-block;
+                text-decoration:none;
+            ">
+
+            ▶ View Video
+
+        </a>
+
+        {% endif %}
+
         <hr>
 
         <h5>

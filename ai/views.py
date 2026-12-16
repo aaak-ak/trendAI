@@ -1,21 +1,28 @@
 import os
 import requests
-from django.shortcuts import render, redirect
+
+from django.shortcuts import (
+    render,
+    redirect,
+    get_object_or_404,
+)
 from django.views.decorators.http import require_POST
+from django.contrib.auth.decorators import login_required
+
 from rest_framework import viewsets
 
-from django.shortcuts import render, redirect
-from django.views.decorators.http import require_POST
-from rest_framework import viewsets
-from ai.models import Content
+from ai.models import Content, Video
 from ai.serializers import ContentSerializer
+
 from .services import (
     generate_description,
     generate_hook,
     generate_hashtags,
     generate_scripts,
     generate_telegram_post,
+    generate_and_save_video,
 )
+
 from product_engine.models import Product
 
 
@@ -163,6 +170,21 @@ def import_products_submit(request):
         }
     )
 
+@login_required
+@require_POST
+def generate_video(request, product_id):
+
+    product = get_object_or_404(
+        Product,
+        id=product_id
+    )
+
+    generate_and_save_video(product)
+
+    return redirect(
+        "ai:content_hub"
+    )
+
 @require_POST
 def publish_content(request, product_id):
     product = Product.objects.get(
@@ -272,19 +294,18 @@ def content_hub(request):
     )
 
     latest_content_ids = []
-
     seen_products = set()
 
+    # Get latest content for each product
     all_contents = Content.objects.select_related(
         "product"
-    ).order_by("-created_at")
+    ).order_by("-created_at", "-id")
 
     for content in all_contents:
 
         if content.product_id not in seen_products:
 
             seen_products.add(content.product_id)
-
             latest_content_ids.append(content.id)
 
     contents = Content.objects.filter(
@@ -293,14 +314,47 @@ def content_hub(request):
         "product"
     )
 
+    # Apply workflow filter
     if workflow_filter != "ALL":
 
         contents = contents.filter(
             product__workflow_status=workflow_filter
         )
 
-    contents = contents.order_by("-created_at")
+    # Order before converting to list
+    contents = list(
+        contents.order_by("-created_at", "-id")
+    )
 
+    # Get product IDs
+    product_ids = [
+        content.product_id
+        for content in contents
+    ]
+
+    # Get latest READY videos
+    videos = Video.objects.filter(
+        product_id__in=product_ids,
+        status="READY",
+    ).exclude(
+        video_file=""
+    ).order_by("-id")
+
+    latest_videos = {}
+
+    for video in videos:
+
+        if video.product_id not in latest_videos:
+            latest_videos[video.product_id] = video
+
+    # Attach video to content
+    for content in contents:
+
+        content.latest_video = latest_videos.get(
+            content.product_id
+        )
+
+    # Workflow statistics
     new_count = Product.objects.filter(
         workflow_status="NEW"
     ).count()
@@ -317,6 +371,7 @@ def content_hub(request):
         workflow_status="WINNER"
     ).count()
 
+    # Return Content Hub page
     return render(
         request,
         "ai/content_hub.html",

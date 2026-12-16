@@ -1,6 +1,7 @@
 from django.db import models
 from product_engine.models import Product
 from trends.models import Trend   # імпортуємо модель Trend з додатку trends
+from cloudinary_storage.storage import VideoMediaCloudinaryStorage
 
 class Content(models.Model):
     # Зв’язок із продуктом: кожен контент належить конкретному продукту
@@ -46,6 +47,7 @@ class Video(models.Model):
 
     video_file = models.FileField(
         upload_to="videos/",
+        storage=VideoMediaCloudinaryStorage(),
         blank=True,
         null=True
     )

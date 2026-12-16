@@ -542,6 +542,32 @@ def create_video_from_gallery(product):
             image_path
         )
 
+            # Fallback: використовуємо головне фото товару
+    if not image_paths:
+
+        if not product.image_url:
+            raise ValueError(
+                f"Product {product.id} has no images"
+            )
+
+        fallback_path = (
+            media_dir /
+            f"product_{product.id}_main.jpg"
+        )
+
+        response = requests.get(
+            product.image_url,
+            timeout=30
+        )
+
+        response.raise_for_status()
+
+        with open(fallback_path, "wb") as f:
+            f.write(response.content)
+
+        # Повторюємо головне фото для slideshow
+        image_paths = [fallback_path] * 5
+
     list_file = (
         media_dir /
         f"product_{product.id}_list.txt"
@@ -648,18 +674,47 @@ def create_video_from_gallery(product):
 
 def save_video_record(product, video_path):
 
-    return Video.objects.create(
+    video_path = Path(video_path)
+
+    if not video_path.is_file():
+        raise FileNotFoundError(
+            f"Video file not found: {video_path}"
+        )
+
+    video = Video.objects.create(
         product=product,
-        status="READY",
+        status="PENDING",
         video_path=str(video_path)
     )
 
-    with open(video_path, "rb") as f:
+    try:
+        with open(video_path, "rb") as f:
+            video.video_file.save(
+                video_path.name,
+                File(f),
+                save=True
+            )
 
-        video.video_file.save(
-            Path(video_path).name,
-            File(f),
-            save=True
-        )
+        video.status = "READY"
+        video.save(update_fields=["status"])
 
+    except Exception:
+        video.status = "ERROR"
+        video.save(update_fields=["status"])
+        raise
+
+    return video
+
+def generate_and_save_video(product):
+
+    # 1. Створюємо slideshow з AI Hook
+    video_path = create_video_from_gallery(product)
+
+    # 2. Завантажуємо MP4 у Cloudinary
+    video = save_video_record(
+        product,
+        video_path
+    )
+
+    # 3. Повертаємо запис Video
     return video

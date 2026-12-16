@@ -159,20 +159,40 @@ def import_products(keyword, limit=10):
                 product.workflow_status = "READY"
                 product.save()
 
-        else:
+            else:
 
-            updated += 1
+                updated += 1
 
-            product.image_url = item["image"]
-            product.commission_rate = item["commission_rate"]
+                product.image_url = item["image"]
+                product.commission_rate = item["commission_rate"]
 
-            product.save()
+                product.save()
 
-    return {
-        "found": found,
-        "imported": imported,
-        "updated": updated,
-    }
+            # Automatically import AliExpress gallery
+            if not ProductImage.objects.filter(
+                product=product
+            ).exists():
+
+                try:
+                    image_count = import_product_images(product)
+
+                    print(
+                        f"PRODUCT {product.id}: "
+                        f"{image_count} gallery images imported"
+                        )
+
+                except Exception as e:
+
+                    print(
+                        f"PRODUCT {product.id}: "
+                        f"GALLERY IMPORT ERROR: {e}"
+                    )
+
+            return {
+                "found": found,
+                "imported": imported,
+                "updated": updated,
+            }
 
 def test_product_detail(product_id):
 
