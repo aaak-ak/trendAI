@@ -36,4 +36,28 @@ class Content(models.Model):
         # У адмінці буде видно назву продукту та тренд (якщо є)
         return f"{self.product.title} — {self.trend.name if self.trend else 'No Trend'}"
 
+class Video(models.Model):
 
+    product = models.ForeignKey(
+        Product,
+        on_delete=models.CASCADE,
+        related_name="videos"
+    )
+
+    video_file = models.FileField(
+        upload_to="videos/",
+        blank=True,
+        null=True
+    )
+
+    status = models.CharField(
+        max_length=20,
+        default="PENDING"
+    )
+
+    created_at = models.DateTimeField(
+        auto_now_add=True
+    )
+
+    def __str__(self):
+        return f"Video for {self.product.title}"

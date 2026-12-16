@@ -1,3 +1,9 @@
+import os
+import requests
+from django.shortcuts import render, redirect
+from django.views.decorators.http import require_POST
+from rest_framework import viewsets
+
 from django.shortcuts import render, redirect
 from django.views.decorators.http import require_POST
 from rest_framework import viewsets
@@ -12,6 +18,21 @@ from .services import (
 )
 from product_engine.models import Product
 
+
+def send_to_telegram(message):
+    token = os.getenv("TELEGRAM_BOT_TOKEN")
+    chat_id = os.getenv("TELEGRAM_CHAT_ID")
+
+    url = f"https://api.telegram.org/bot{token}/sendMessage"
+
+    requests.post(
+        url,
+        data={
+            "chat_id": chat_id,
+            "text": message,
+        },
+        timeout=10,
+    )
 
 # --- Django views для HTML ---
 def ai_generate(request):
@@ -144,10 +165,31 @@ def import_products_submit(request):
 
 @require_POST
 def publish_content(request, product_id):
-
     product = Product.objects.get(
         id=product_id
     )
+
+    content = Content.objects.filter(
+        product=product
+    ).first()
+
+    if content and content.telegram_post:
+
+        message = f"""{content.telegram_post}
+
+    🔗 {product.affiliate_link}
+    """
+
+    else:
+
+        message = f"""🔥 Trending Product
+
+    {product.title}
+
+    🔗 {product.affiliate_link}
+    """
+
+    send_to_telegram(message)
 
     product.workflow_status = "PUBLISHED"
 
@@ -164,16 +206,48 @@ def bulk_publish(request):
         "product_ids"
     )
 
-    Product.objects.filter(
+    products = Product.objects.filter(
         id__in=product_ids,
         workflow_status="READY",
-    ).update(
-        workflow_status="PUBLISHED"
     )
+
+    for product in products:
+
+        content = Content.objects.filter(
+            product=product
+        ).order_by("-created_at").first()
+
+        if content and content.telegram_post:
+
+            message = f"""
+                {content.telegram_post}
+
+                🔗 {product.affiliate_link}
+                """
+
+        else:
+
+             message = f"""
+                🔥 Trending Product
+
+                {product.title}
+
+                🔗 {product.affiliate_link}
+                """
+        print("PUBLISHING:", product.id, product.title)
+
+        print(message)
+
+        send_to_telegram(message)
+
+        print("SENT:", product.id)
+
+        product.workflow_status = "PUBLISHED"
+        product.save()
 
     return redirect(
         "ai:content_hub"
-    )    
+    )
 
 @require_POST
 def mark_winner(request, product_id):

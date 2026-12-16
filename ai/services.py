@@ -1,4 +1,5 @@
 import os
+import random
 from openai import OpenAI
 
 client = OpenAI(
@@ -307,69 +308,112 @@ def generate_scripts(title: str, count: int = 3):
             Viral."""
             ]
 
-        return [
-            f"""POV:
+        templates = [
 
-            You found {title}
+            f"""AliExpress find.
 
-            Everyone is talking about it.
+        {title}
 
-            Maybe it's time to try it too."""
+        Simple.
+        Practical.
+        Worth trying.
+
+        Would you use it?""",
+
+            f"""Problem solved.
+
+        {title}
+
+        Small gadget.
+
+        Big convenience.
+
+        One of the smartest finds I've seen lately.""",
+
+            f"""I wish I found this sooner.
+
+        {title}
+
+        Easy to use.
+
+        Affordable.
+
+        Actually useful.""",
+
+            f"""Under $5 gadget.
+
+        {title}
+
+        Simple idea.
+
+        Useful every day.
+
+        Worth checking out.""",
+
+            f"""Useful everyday gadget.
+
+        {title}
+
+        Nothing fancy.
+
+        Just practical.
+
+        And that's why people love it."""
         ]
+
+        return [random.choice(templates)]
+
 
 
 def generate_telegram_post(title: str):
 
     if "Air Pump" in title:
-
         return """
-            🚗 Emergency Car Gadget
+🚗 Emergency Car Gadget
 
-            Low tire pressure during a trip?
+Low tire pressure during a trip?
 
-            This portable air compressor helps inflate tires in minutes.
+This portable air compressor helps inflate tires in minutes.
 
-            ✅ Compact
-            ✅ Easy to use
-            ✅ Perfect for road trips
+✅ Compact
+✅ Easy to use
+✅ Perfect for road trips
 
-            Check it out below 👇
-            """
+Check it out below 👇
+"""
 
     if "MagSafe" in title:
-
         return """
-            📱 Useful iPhone Accessory
+📱 Useful iPhone Accessory
 
-            This magnetic MagSafe holder provides a strong and secure grip.
+This magnetic MagSafe holder provides a strong and secure grip.
 
-            ✅ Minimalist design
-            ✅ Strong magnet
-            ✅ Everyday convenience
+✅ Minimalist design
+✅ Strong magnet
+✅ Everyday convenience
 
-            See more below 👇
-            """
+See more below 👇
+"""
 
     if "LED" in title:
-
         return """
-        ✨ Viral Car Upgrade
+✨ Viral Car Upgrade
 
-        Transform your car interior with a mini star projector.
+Transform your car interior with a mini star projector.
 
-        ✅ Easy setup
-        ✅ Atmospheric lighting
-        ✅ Trending gadget
+✅ Easy setup
+✅ Atmospheric lighting
+✅ Trending gadget
 
-        Check it out below 👇
-        """
+Check it out below 👇
+"""
 
-        return f"""
-            🔥 Trending Product
+    return f"""
+🔥 Trending Product
 
-            {title}
+{title}
 
-            Discover why people are talking about it.
+Discover why people are talking about it.
 
-            👇👇👇
-            """
+👇👇👇
+"""

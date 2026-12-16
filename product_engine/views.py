@@ -1,3 +1,5 @@
+import os
+import requests
 from django.shortcuts import (render, get_object_or_404, redirect)
 from rest_framework import viewsets
 from ai.models import Content
@@ -113,6 +115,29 @@ def mark_published(request, pk):
         pk=pk
     )
 
+    content = Content.objects.filter(
+        product=product
+    ).order_by("-created_at").first()
+
+    if content and content.telegram_post:
+        message = f"""
+        {content.telegram_post}
+
+        {product.affiliate_link}
+        """
+    else:
+            message = f"""
+        🔥 Trending Product
+
+        {product.title}
+
+        ✅ Check it out below 👇
+
+        {product.affiliate_link}
+        """
+
+    send_to_telegram(message)
+
     product.workflow_status = "PUBLISHED"
 
     product.save()
@@ -160,3 +185,21 @@ def buy_product(request, pk):
     return redirect(
         product.affiliate_link
     )
+
+def send_to_telegram(message):
+    token = os.getenv("TELEGRAM_BOT_TOKEN")
+    chat_id = os.getenv("TELEGRAM_CHAT_ID")
+
+    url = f"https://api.telegram.org/bot{token}/sendMessage"
+
+    response = requests.post(
+        url,
+        data={
+            "chat_id": chat_id,
+            "text": message,
+        },
+        timeout=10,
+    )
+
+    print("TELEGRAM STATUS:", response.status_code)
+    print("TELEGRAM RESPONSE:", response.text)

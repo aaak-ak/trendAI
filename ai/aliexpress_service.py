@@ -138,6 +138,23 @@ def import_products(keyword, limit=10):
                     e
                 )
 
+                telegram_post = generate_telegram_post(
+                    product.title
+                )
+
+                Content.objects.create(
+                    product=product,
+                    hook=f"🔥 {product.title}",
+                    problem_solution=product.title,
+                    cta="Check it out below",
+                    tiktok_script=f"Review this product: {product.title}",
+                    telegram_post=telegram_post,
+                    hashtags="#gadgets #deals #trendai",
+                )
+
+                product.workflow_status = "READY"
+                product.save()
+
         else:
 
             updated += 1
