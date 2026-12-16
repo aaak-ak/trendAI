@@ -92,3 +92,20 @@ class Favorite(models.Model):
 
     def __str__(self):
         return f"{self.user.username} → {self.product.title}"
+
+class ProductImage(models.Model):
+
+    product = models.ForeignKey(
+        Product,
+        on_delete=models.CASCADE,
+        related_name="images"
+    )
+
+    image_url = models.URLField()
+
+    order = models.PositiveIntegerField(
+        default=0
+    )
+
+    def __str__(self):
+        return f"{self.product.title} Image"

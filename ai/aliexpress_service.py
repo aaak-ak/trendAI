@@ -1,6 +1,10 @@
 import os
-from product_engine.models import Product
+import re
 from ai.models import Content
+from product_engine.models import (
+    Product,
+    ProductImage
+)
 from ai.services import (
     generate_description,
     generate_hook,
@@ -169,3 +173,77 @@ def import_products(keyword, limit=10):
         "imported": imported,
         "updated": updated,
     }
+
+def test_product_detail(product_id):
+
+    client = get_client()
+
+    request = IopRequest(
+        "aliexpress.affiliate.productdetail.get"
+    )
+
+    request.add_api_param(
+        "product_ids",
+        str(product_id)
+    )
+
+    request.add_api_param(
+        "target_currency",
+        "USD"
+    )
+
+    request.add_api_param(
+        "target_language",
+        "EN"
+    )
+
+    request.add_api_param(
+        "country",
+        "US"
+    )
+
+    response = client.execute(request)
+
+    return response.body
+
+def import_product_images(product):
+
+    result = test_product_detail(
+        product.aliexpress_id
+    )
+
+    try:
+
+        images = (
+            result
+            ["aliexpress_affiliate_productdetail_get_response"]
+            ["resp_result"]
+            ["result"]
+            ["products"]
+            ["product"][0]
+            ["product_small_image_urls"]
+            ["string"]
+        )
+
+    except Exception as e:
+
+        print(
+            "IMAGE IMPORT ERROR:",
+            e
+        )
+
+        return 0
+
+    ProductImage.objects.filter(
+        product=product
+    ).delete()
+
+    for order, image_url in enumerate(images):
+
+        ProductImage.objects.create(
+            product=product,
+            image_url=image_url,
+            order=order
+        )
+
+    return len(images)
