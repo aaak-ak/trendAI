@@ -6,6 +6,7 @@ from pathlib import Path
 from openai import OpenAI
 from ai.models import Video
 from django.core.files import File
+from product_engine.models import ProductImage
 
 client = OpenAI(
     api_key=os.getenv("OPENAI_API_KEY")
@@ -485,6 +486,43 @@ def create_video_from_image(image_path, product_id, title):
     )
 
     return output_video
+
+def create_video_from_gallery(product):
+
+    media_dir = Path("media/videos")
+    media_dir.mkdir(
+        parents=True,
+        exist_ok=True
+    )
+
+    images = ProductImage.objects.filter(
+        product=product
+    ).order_by("order")
+
+    image_paths = []
+
+    for image in images:
+
+        image_path = (
+            media_dir /
+            f"product_{product.id}_{image.order}.jpg"
+        )
+
+        response = requests.get(
+            image.image_url,
+            timeout=30
+        )
+
+        response.raise_for_status()
+
+        with open(image_path, "wb") as f:
+            f.write(response.content)
+
+        image_paths.append(
+            image_path
+        )
+
+    return image_paths
 
 def save_video_record(product, video_path):
 
