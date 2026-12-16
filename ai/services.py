@@ -1,6 +1,7 @@
 import os
 import random
 import requests
+import textwrap
 import subprocess
 from pathlib import Path
 from openai import OpenAI
@@ -496,9 +497,14 @@ def create_video_from_gallery(product):
         exist_ok=True
     )
 
-    content = Content.objects.filter(
-        product=product
-    ).first()
+    content = (
+        Content.objects
+        .filter(product=product)
+        .exclude(hook__isnull=True)
+        .exclude(hook="")
+        .order_by("-created_at", "-id")
+        .first()
+    )
 
     if content and content.hook:
 
@@ -562,6 +568,50 @@ def create_video_from_gallery(product):
         f"product_{product.id}.mp4"
     )
 
+    overlay_text = " ".join(overlay_text.split())
+
+    lines = textwrap.wrap(
+        overlay_text,
+        width=25,
+        max_lines=2,
+        placeholder="..."
+    )
+
+    overlay_text = "\n".join(lines)
+
+    text_file = (
+        media_dir /
+        f"product_{product.id}_hook.txt"
+    )
+
+    text_file.write_text(
+        overlay_text,
+        encoding="utf-8"
+    )
+
+        # Готуємо AI Hook для відео
+    overlay_text = " ".join(overlay_text.split())
+
+    lines = textwrap.wrap(
+        overlay_text,
+        width=25,
+        max_lines=2,
+        placeholder="..."
+    )
+
+    overlay_text = "\n".join(lines)
+
+    # Зберігаємо текст в окремий файл
+    text_file = (
+        media_dir /
+        f"product_{product.id}_hook.txt"
+    )
+
+    text_file.write_text(
+        overlay_text,
+        encoding="utf-8"
+    )
+
     command = [
         "ffmpeg",
         "-y",
@@ -572,11 +622,22 @@ def create_video_from_gallery(product):
         (
             "scale=1080:1920:"
             "force_original_aspect_ratio=decrease,"
-            "pad=1080:1920:(ow-iw)/2:(oh-ih)/2"
+            "pad=1080:1920:(ow-iw)/2:(oh-ih)/2,"
+            f"drawtext=textfile='{text_file.resolve()}':"
+            "expansion=none:"
+            "fontcolor=white:"
+            "fontsize=52:"
+            "line_spacing=12:"
+            "box=1:"
+            "boxcolor=black@0.90:"
+            "boxborderw=20:"
+            "x=(w-text_w)/2:"
+            "y=200"
         ),
         "-pix_fmt", "yuv420p",
         str(output_video)
     ]
+
 
     subprocess.run(
         command,
