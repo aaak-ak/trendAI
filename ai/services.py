@@ -443,11 +443,15 @@ def download_product_image(product):
 
     return image_path
 
-def create_video_from_image(image_path, product_id):
+def create_video_from_image(image_path, product_id, title):
 
     media_dir = Path("media/videos")
 
     output_video = media_dir / f"product_{product_id}.mp4"
+
+    words = title.split()
+
+    safe_title = " ".join(words[:4])
 
     command = [
         "ffmpeg",
@@ -456,7 +460,19 @@ def create_video_from_image(image_path, product_id):
         "-i", str(image_path),
         "-t", "5",
         "-vf",
-        "scale=1080:1920:force_original_aspect_ratio=decrease,pad=1080:1920:(ow-iw)/2:(oh-ih)/2",
+        (
+            "scale=1080:1920:"
+            "force_original_aspect_ratio=decrease,"
+            "pad=1080:1920:(ow-iw)/2:(oh-ih)/2,"
+            f"drawtext=text='{safe_title}':"
+            "fontcolor=white:"
+            "fontsize=48:"
+            "box=1:"
+            "boxcolor=black@0.5:"
+            "boxborderw=10:"
+            "x=(w-text_w)/2:"
+            "y=100"
+        ),
         "-pix_fmt", "yuv420p",
         str(output_video)
     ]
