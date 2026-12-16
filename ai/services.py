@@ -1,5 +1,8 @@
 import os
 import random
+import requests
+import subprocess
+from pathlib import Path
 from openai import OpenAI
 
 client = OpenAI(
@@ -417,3 +420,50 @@ Discover why people are talking about it.
 
 👇👇👇
 """
+
+def download_product_image(product):
+
+    media_dir = Path("media/videos")
+    media_dir.mkdir(
+        parents=True,
+        exist_ok=True
+    )
+
+    image_path = media_dir / f"product_{product.id}.jpg"
+
+    response = requests.get(
+        product.image_url,
+        timeout=30
+    )
+
+    response.raise_for_status()
+
+    with open(image_path, "wb") as f:
+        f.write(response.content)
+
+    return image_path
+
+def create_video_from_image(image_path, product_id):
+
+    media_dir = Path("media/videos")
+
+    output_video = media_dir / f"product_{product_id}.mp4"
+
+    command = [
+        "ffmpeg",
+        "-y",
+        "-loop", "1",
+        "-i", str(image_path),
+        "-t", "5",
+        "-vf",
+        "scale=1080:1920:force_original_aspect_ratio=decrease,pad=1080:1920:(ow-iw)/2:(oh-ih)/2",
+        "-pix_fmt", "yuv420p",
+        str(output_video)
+    ]
+
+    subprocess.run(
+        command,
+        check=True
+    )
+
+    return output_video
