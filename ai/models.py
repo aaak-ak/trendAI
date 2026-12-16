@@ -55,6 +55,12 @@ class Video(models.Model):
         default="PENDING"
     )
 
+    video_path = models.CharField(
+        max_length=500,
+        blank=True,
+        null=True
+    )
+
     created_at = models.DateTimeField(
         auto_now_add=True
     )

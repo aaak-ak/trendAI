@@ -4,6 +4,8 @@ import requests
 import subprocess
 from pathlib import Path
 from openai import OpenAI
+from ai.models import Video
+from django.core.files import File
 
 client = OpenAI(
     api_key=os.getenv("OPENAI_API_KEY")
@@ -483,3 +485,21 @@ def create_video_from_image(image_path, product_id, title):
     )
 
     return output_video
+
+def save_video_record(product, video_path):
+
+    return Video.objects.create(
+        product=product,
+        status="READY",
+        video_path=str(video_path)
+    )
+
+    with open(video_path, "rb") as f:
+
+        video.video_file.save(
+            Path(video_path).name,
+            File(f),
+            save=True
+        )
+
+    return video
