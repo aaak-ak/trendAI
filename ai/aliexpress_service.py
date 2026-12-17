@@ -9,10 +9,7 @@ from product_engine.models import (
     ProductImage
 )
 from ai.services import (
-    generate_description,
-    generate_hook,
-    generate_hashtags,
-    generate_scripts,
+    generate_content_bundle,
     generate_telegram_post,
 )
 from iop.base import IopClient, IopRequest
@@ -100,25 +97,13 @@ def search_products(keyword, page=1, page_size=10):
 def generate_initial_content(product):
     """
     AI-контент для щойно імпортованого товару.
-    Логіка без змін; винесена в окрему функцію для читабельності.
+    Один запит до GPT на товар (generate_content_bundle).
     """
     try:
 
-        description = generate_description(
-             product.title
-        )
-
-        hook = generate_hook(
+        bundle = generate_content_bundle(
             product.title
         )
-
-        hashtags = generate_hashtags(
-            product.title
-        )
-
-        tiktok_script = generate_scripts(
-            product.title
-        )[0]
 
         telegram_post = generate_telegram_post(
             product.title
@@ -126,12 +111,12 @@ def generate_initial_content(product):
 
         Content.objects.create(
             product=product,
-            hook=hook,
-            problem_solution=description,
+            hook=bundle["hook"],
+            problem_solution=bundle["description"],
             cta="Click the affiliate link to learn more.",
-            tiktok_script=tiktok_script,
+            tiktok_script=bundle["tiktok_script"],
             telegram_post=telegram_post,
-            hashtags=" ".join(hashtags),
+            hashtags=" ".join(bundle["hashtags"]),
         )
 
     except Exception as e:

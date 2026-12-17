@@ -51,7 +51,7 @@ def api_body(items):
 @pytest.fixture
 def aliexpress(settings):
     """
-    Заглушки для AliExpress API, AI-генерації, галереї та AI-сигналу Product.
+    Заглушки для AliExpress API, AI-генерації та галереї.
     Повертає функцію, що задає відповідь API, і mock клієнта.
     """
     settings.ALIEXPRESS_TRACKING_ID = TRACKING_ID
@@ -64,12 +64,6 @@ def aliexpress(settings):
         aliexpress_service, "generate_initial_content"
     ) as generate_content, mock.patch.object(
         aliexpress_service, "import_product_images", return_value=0
-    ), mock.patch(
-        "product_engine.signals.generate_hooks", return_value=[]
-    ), mock.patch(
-        "product_engine.signals.generate_captions", return_value=[]
-    ), mock.patch(
-        "product_engine.signals.generate_scripts", return_value=[]
     ):
 
         def set_items(items):

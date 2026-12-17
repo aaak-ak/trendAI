@@ -1,4 +1,5 @@
 import os
+import json
 import random
 import requests
 import textwrap
@@ -371,6 +372,82 @@ def generate_scripts(title: str, count: int = 3):
 
         return [random.choice(templates)]
 
+
+
+def _normalize_hashtags(value):
+    """Приводить хештеги до списку рядків, що починаються з '#'."""
+    if isinstance(value, str):
+        value = value.replace(",", " ").split()
+
+    hashtags = []
+
+    for tag in value:
+        tag = str(tag).strip()
+        if not tag:
+            continue
+        hashtags.append(tag if tag.startswith("#") else f"#{tag}")
+
+    return hashtags
+
+
+def generate_content_bundle(title: str) -> dict:
+    """
+    Увесь AI-контент для товару одним запитом до GPT (JSON),
+    замість окремого запиту на кожне поле.
+
+    Повертає dict: description, hook, hashtags (list), tiktok_script.
+    Якщо відповідь некоректна — використовує наявні окремі функції
+    (у них є власні запасні шаблони).
+    """
+    prompt = f"""
+    You are an affiliate marketing copywriter.
+
+    Product:
+    {title}
+
+    Return a JSON object with exactly these keys:
+    - "description": short affiliate product description, 2-3 persuasive sentences highlighting benefits
+    - "hook": one viral TikTok hook, one sentence
+    - "hashtags": array of 10 hashtags, each starting with #
+    - "tiktok_script": one short TikTok marketing script, 5-8 short lines separated by newlines
+    """
+
+    try:
+        response = client.chat.completions.create(
+            model="gpt-4o-mini",
+            messages=[
+                {
+                    "role": "user",
+                    "content": prompt
+                }
+            ],
+            response_format={"type": "json_object"},
+        )
+
+        data = json.loads(response.choices[0].message.content)
+
+        bundle = {
+            "description": str(data["description"]).strip(),
+            "hook": str(data["hook"]).strip(),
+            "hashtags": _normalize_hashtags(data["hashtags"]),
+            "tiktok_script": str(data["tiktok_script"]).strip(),
+        }
+
+        if not all(bundle.values()):
+            raise ValueError("empty field in AI response")
+
+        return bundle
+
+    except Exception as e:
+
+        print("CONTENT BUNDLE FALLBACK:", e)
+
+        return {
+            "description": generate_description(title),
+            "hook": generate_hook(title),
+            "hashtags": generate_hashtags(title),
+            "tiktok_script": generate_scripts(title)[0],
+        }
 
 
 def generate_telegram_post(title: str):
