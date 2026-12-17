@@ -1,5 +1,8 @@
 import os
 import re
+
+from django.conf import settings
+
 from ai.models import Content
 from product_engine.models import (
     Product,
@@ -19,6 +22,27 @@ ALIEXPRESS_APP_KEY = os.getenv("ALIEXPRESS_APP_KEY")
 ALIEXPRESS_APP_SECRET = os.getenv("ALIEXPRESS_APP_SECRET")
 
 
+class AliExpressConfigError(Exception):
+    """Інтеграцію AliExpress налаштовано неповністю."""
+
+
+def get_tracking_id():
+    """
+    Tracking ID потрібен, щоб AliExpress повертав партнерські посилання
+    (promotion_link) і зараховував комісію. Без нього імпорт зупиняється,
+    щоб не публікувати посилання, які не приносять доходу.
+    """
+    tracking_id = getattr(settings, "ALIEXPRESS_TRACKING_ID", None)
+
+    if not tracking_id:
+        raise AliExpressConfigError(
+            "ALIEXPRESS_TRACKING_ID is not set. "
+            "Add it to environment variables (e.g. trendai_telegram)."
+        )
+
+    return tracking_id
+
+
 def get_client():
     return IopClient(
         "https://api-sg.aliexpress.com/sync",
@@ -28,10 +52,13 @@ def get_client():
 
 
 def search_products(keyword, page=1, page_size=10):
+    tracking_id = get_tracking_id()
+
     client = get_client()
 
     request = IopRequest("aliexpress.affiliate.product.query")
 
+    request.add_api_param("tracking_id", tracking_id)
     request.add_api_param("keywords", keyword)
     request.add_api_param("page_no", str(page))
     request.add_api_param("page_size", str(page_size))
@@ -61,11 +88,75 @@ def search_products(keyword, page=1, page_size=10):
                 "original_price": item.get("original_price"),
                 "image": item.get("product_main_image_url"),
                 "url": item.get("product_detail_url"),
+                # Партнерське посилання з Tracking ID (саме воно дає комісію)
+                "promotion_link": item.get("promotion_link"),
                 "commission_rate": item.get("commission_rate"),
             }
         )
 
     return result
+
+
+def generate_initial_content(product):
+    """
+    AI-контент для щойно імпортованого товару.
+    Логіка без змін; винесена в окрему функцію для читабельності.
+    """
+    try:
+
+        description = generate_description(
+             product.title
+        )
+
+        hook = generate_hook(
+            product.title
+        )
+
+        hashtags = generate_hashtags(
+            product.title
+        )
+
+        tiktok_script = generate_scripts(
+            product.title
+        )[0]
+
+        telegram_post = generate_telegram_post(
+            product.title
+        )
+
+        Content.objects.create(
+            product=product,
+            hook=hook,
+            problem_solution=description,
+            cta="Click the affiliate link to learn more.",
+            tiktok_script=tiktok_script,
+            telegram_post=telegram_post,
+            hashtags=" ".join(hashtags),
+        )
+
+    except Exception as e:
+
+        print(
+            "AUTO CONTENT ERROR:",
+            e
+        )
+
+        telegram_post = generate_telegram_post(
+            product.title
+        )
+
+        Content.objects.create(
+            product=product,
+            hook=f"🔥 {product.title}",
+            problem_solution=product.title,
+            cta="Check it out below",
+            tiktok_script=f"Review this product: {product.title}",
+            telegram_post=telegram_post,
+            hashtags="#gadgets #deals #trendai",
+        )
+
+    product.workflow_status = "READY"
+    product.save()
 
 
 def import_products(keyword, limit=10):
@@ -81,7 +172,23 @@ def import_products(keyword, limit=10):
 
     updated = 0
 
+    skipped = 0
+
     for item in products:
+
+        affiliate_link = item.get("promotion_link")
+
+        # Без партнерського посилання товар не приносить комісії
+        if not affiliate_link:
+
+            skipped += 1
+
+            print(
+                f"SKIPPED {item.get('product_id')}: "
+                f"no promotion_link"
+            )
+
+            continue
 
         product, created = Product.objects.get_or_create(
             aliexpress_id=str(item["product_id"]),
@@ -90,7 +197,7 @@ def import_products(keyword, limit=10):
                 "price": item["price"],
                 "description": item["title"],
                 "platform": "AliExpress",
-                "affiliate_link": item["url"],
+                "affiliate_link": affiliate_link,
                 "image_url": item["image"],
                 "commission_rate": item["commission_rate"],
             }
@@ -100,99 +207,45 @@ def import_products(keyword, limit=10):
 
             imported += 1
 
+            generate_initial_content(product)
+
+        else:
+
+            updated += 1
+
+            product.image_url = item["image"]
+            product.commission_rate = item["commission_rate"]
+            # Старі товари отримують партнерське посилання
+            product.affiliate_link = affiliate_link
+
+            product.save()
+
+        # Automatically import AliExpress gallery
+        if not ProductImage.objects.filter(
+            product=product
+        ).exists():
+
             try:
+                image_count = import_product_images(product)
 
-                description = generate_description(
-                     product.title
-                )
-
-                hook = generate_hook(
-                    product.title
-                )
-
-                hashtags = generate_hashtags(
-                    product.title
-                )
-
-                tiktok_script = generate_scripts(
-                    product.title
-                )[0]
-
-                telegram_post = generate_telegram_post(
-                    product.title
-                )
-
-                Content.objects.create(
-                    product=product,
-                    hook=hook,
-                    problem_solution=description,
-                    cta="Click the affiliate link to learn more.",
-                    tiktok_script=tiktok_script,
-                    telegram_post=telegram_post,
-                    hashtags=" ".join(hashtags),
-                )
-
-                product.workflow_status = "READY"
-                product.save()
+                print(
+                    f"PRODUCT {product.id}: "
+                    f"{image_count} gallery images imported"
+                    )
 
             except Exception as e:
 
                 print(
-                    "AUTO CONTENT ERROR:",
-                    e
+                    f"PRODUCT {product.id}: "
+                    f"GALLERY IMPORT ERROR: {e}"
                 )
 
-                telegram_post = generate_telegram_post(
-                    product.title
-                )
-
-                Content.objects.create(
-                    product=product,
-                    hook=f"🔥 {product.title}",
-                    problem_solution=product.title,
-                    cta="Check it out below",
-                    tiktok_script=f"Review this product: {product.title}",
-                    telegram_post=telegram_post,
-                    hashtags="#gadgets #deals #trendai",
-                )
-
-                product.workflow_status = "READY"
-                product.save()
-
-            else:
-
-                updated += 1
-
-                product.image_url = item["image"]
-                product.commission_rate = item["commission_rate"]
-
-                product.save()
-
-            # Automatically import AliExpress gallery
-            if not ProductImage.objects.filter(
-                product=product
-            ).exists():
-
-                try:
-                    image_count = import_product_images(product)
-
-                    print(
-                        f"PRODUCT {product.id}: "
-                        f"{image_count} gallery images imported"
-                        )
-
-                except Exception as e:
-
-                    print(
-                        f"PRODUCT {product.id}: "
-                        f"GALLERY IMPORT ERROR: {e}"
-                    )
-
-            return {
-                "found": found,
-                "imported": imported,
-                "updated": updated,
-            }
+    return {
+        "found": found,
+        "imported": imported,
+        "updated": updated,
+        "skipped": skipped,
+    }
 
 def test_product_detail(product_id):
 
