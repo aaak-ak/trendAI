@@ -1,5 +1,7 @@
 import os
 import re
+import json
+import time
 
 from django.conf import settings
 from django.db import transaction
@@ -298,9 +300,68 @@ def test_product_detail(product_id):
 
     return response.body
 
+def _describe_api_response(body, limit=500):
+    """
+    Коротко описує відповідь AliExpress для логу:
+    error_response (код і повідомлення), якщо є, інакше — початок тіла.
+    """
+    if isinstance(body, dict) and "error_response" in body:
+        body = body["error_response"]
+
+    try:
+        text = json.dumps(body, ensure_ascii=False, default=str)
+    except Exception:
+        text = repr(body)
+
+    return text[:limit]
+
+
+# AliExpress обмежує частоту запитів (ApiCallLimit, бан ~1 с).
+GALLERY_RETRY_ATTEMPTS = 2
+GALLERY_RETRY_DELAY = 1.5
+
+
+def _api_error_code(body):
+    """Код помилки AliExpress (напр. 'ApiCallLimit') або None."""
+    if not isinstance(body, dict):
+        return None
+
+    error = body.get("error_response", body)
+
+    if isinstance(error, dict):
+        return error.get("code")
+
+    return None
+
+
+def fetch_product_detail_with_retry(product_id):
+    """
+    Деталі товару; при ApiCallLimit чекає й повторює запит
+    (не більше GALLERY_RETRY_ATTEMPTS разів).
+    """
+    result = test_product_detail(product_id)
+
+    for attempt in range(GALLERY_RETRY_ATTEMPTS):
+
+        if _api_error_code(result) != "ApiCallLimit":
+            break
+
+        print(
+            f"ALIEXPRESS RATE LIMIT (product {product_id}): "
+            f"retry {attempt + 1}/{GALLERY_RETRY_ATTEMPTS} "
+            f"in {GALLERY_RETRY_DELAY}s"
+        )
+
+        time.sleep(GALLERY_RETRY_DELAY)
+
+        result = test_product_detail(product_id)
+
+    return result
+
+
 def import_product_images(product):
 
-    result = test_product_detail(
+    result = fetch_product_detail_with_retry(
         product.aliexpress_id
     )
 
@@ -320,8 +381,9 @@ def import_product_images(product):
     except Exception as e:
 
         print(
-            "IMAGE IMPORT ERROR:",
-            e
+            f"IMAGE IMPORT ERROR (product {product.aliexpress_id}): "
+            f"{type(e).__name__}: {e}; "
+            f"AliExpress response: {_describe_api_response(result)}"
         )
 
         return 0

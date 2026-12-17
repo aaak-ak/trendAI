@@ -15,10 +15,7 @@ from ai.models import Content, Video
 from ai.serializers import ContentSerializer
 
 from .services import (
-    generate_description,
-    generate_hook,
-    generate_hashtags,
-    generate_scripts,
+    generate_content_bundle,
     generate_telegram_post,
     generate_and_save_video,
 )
@@ -53,24 +50,18 @@ def ai_generate(request):
 
         product = Product.objects.filter(title=title).first()
 
-        product_description = ""
-        if product:
-            product_description = product.description
-        print(product_description)    
+        # Один запит до AI замість чотирьох (повний TikTok-сценарій)
+        bundle = generate_content_bundle(title)
 
-        description = generate_description(title)
+        description = bundle["description"]
 
-        hook = generate_hook(title)
+        hook = bundle["hook"]
 
-        hashtags = generate_hashtags(title)
+        hashtags = bundle["hashtags"]
 
-        tiktok_script = generate_scripts(title)[0]
+        tiktok_script = bundle["tiktok_script"]
 
         telegram_post = generate_telegram_post(title)
-
-        product = Product.objects.filter(
-            title=title
-        ).first()
 
         if product:
 
@@ -147,8 +138,11 @@ def import_products_page(request):
 @require_POST
 def import_products_submit(request):
 
-    from ai.aliexpress_service import import_products
-    
+    from ai.aliexpress_service import (
+        AliExpressConfigError,
+        import_products,
+    )
+
     keyword = request.POST.get(
         "keyword",
         ""
@@ -156,13 +150,26 @@ def import_products_submit(request):
 
     result = None
 
+    error = None
+
     if keyword:
 
-        result = import_products(
-            keyword
-        )
+        try:
 
-        print("IMPORT RESULT:", result)
+            result = import_products(
+                keyword
+            )
+
+            print("IMPORT RESULT:", result)
+
+        except AliExpressConfigError as e:
+
+            print("IMPORT CONFIG ERROR:", e)
+
+            error = (
+                "AliExpress is not configured: "
+                "set ALIEXPRESS_TRACKING_ID in environment variables."
+            )
 
     return render(
         request,
@@ -170,6 +177,7 @@ def import_products_submit(request):
         {
             "result": result,
             "keyword": keyword,
+            "error": error,
         }
     )
 

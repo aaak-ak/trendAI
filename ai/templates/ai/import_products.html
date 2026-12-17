@@ -40,6 +40,16 @@ Import Products
 
     </form>
 
+    {% if error %}
+
+        <div class="mt-4" style="color:#ef4444;">
+
+            ⚠️ {{ error }}
+
+        </div>
+
+    {% endif %}
+
     {% if result %}
 
         <div class="mt-4">
@@ -53,6 +63,14 @@ Import Products
             <br>
 
             ✅ Updated: {{ result.updated }} products
+
+            <br>
+
+            ⏭️ Skipped (no affiliate link): {{ result.skipped|default:0 }}
+
+            <br>
+
+            ❌ Failed: {{ result.failed|default:0 }}
 
         </div>
 
