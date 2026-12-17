@@ -37,6 +37,32 @@ class Content(models.Model):
         # У адмінці буде видно назву продукту та тренд (якщо є)
         return f"{self.product.title} — {self.trend.name if self.trend else 'No Trend'}"
 
+    @property
+    def tiktok_caption(self):
+        """
+        Готовий підпис для TikTok: хук, номер товару (= id) і хештеги.
+        Посилання в підписі TikTok не клікаються, тому — «link in bio».
+        Властивість, а не поле: міграція не потрібна.
+        """
+        parts = [
+            (self.hook or "").strip(),
+            f"🛒 Product #{self.product_id} — link in bio",
+            (self.hashtags or "").strip(),
+        ]
+
+        return "\n\n".join(part for part in parts if part)
+
+
+def cloudinary_download_url(url):
+    """
+    Посилання Cloudinary, яке одразу завантажує файл (fl_attachment),
+    а не відкриває його в браузері.
+    """
+    if not url or "/upload/" not in url or "/fl_attachment" in url:
+        return url
+
+    return url.replace("/upload/", "/upload/fl_attachment/", 1)
+
 class Video(models.Model):
 
     product = models.ForeignKey(
@@ -69,3 +95,10 @@ class Video(models.Model):
 
     def __str__(self):
         return f"Video for {self.product.title}"
+
+    @property
+    def download_url(self):
+        if not self.video_file:
+            return ""
+
+        return cloudinary_download_url(self.video_file.url)

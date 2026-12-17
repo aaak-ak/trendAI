@@ -839,7 +839,17 @@ def create_video_from_gallery(product):
             "boxcolor=black@0.90:"
             "boxborderw=20:"
             "x=(w-text_w)/2:"
-            "y=200"
+            "y=200,"
+            # Номер товару внизу — для сторінки з посиланням у профілі
+            f"drawtext=text='Product #{product.id} - link in bio':"
+            "expansion=none:"
+            "fontcolor=white:"
+            "fontsize=44:"
+            "box=1:"
+            "boxcolor=black@0.75:"
+            "boxborderw=16:"
+            "x=(w-text_w)/2:"
+            "y=h-260"
         ),
         "-pix_fmt", "yuv420p",
         str(output_video)

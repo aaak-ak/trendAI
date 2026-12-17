@@ -176,7 +176,10 @@ Content Hub
 
 </div>
 
+<!-- Окрема форма: чекбокси в картках прив'язані до неї через form="bulk-publish-form"
+     (вкладені форми в HTML недопустимі й ламали кнопки карток) -->
 <form
+    id="bulk-publish-form"
     method="post"
     action="{% url 'ai:bulk_publish' %}">
 
@@ -189,6 +192,8 @@ Content Hub
         📤 Publish Selected
 
     </button>
+
+</form>
 
 {% for content in contents %}
 
@@ -205,6 +210,7 @@ Content Hub
             <input
                 type="checkbox"
                 name="product_ids"
+                form="bulk-publish-form"
                 value="{{ content.product.id }}">
 
             Publish this product
@@ -256,6 +262,7 @@ Content Hub
 
 
         <button
+            type="button"
             class="btn-trend"
             onclick="copyAll(
                 '{{ content.id }}',
@@ -341,6 +348,18 @@ Content Hub
 
         </a>
 
+        <a
+            href="{{ content.latest_video.download_url }}"
+            class="btn-trend mt-2"
+            style="
+                display:inline-block;
+                text-decoration:none;
+            ">
+
+            ⬇ Download Video
+
+        </a>
+
         {% endif %}
 
         <hr>
@@ -356,6 +375,7 @@ Content Hub
             readonly>{{ content.hook }}</textarea>
 
         <button
+            type="button"
             class="btn-trend mt-2"
             onclick="copyText('hook-{{ content.id }}')">
 
@@ -375,10 +395,31 @@ Content Hub
             readonly>{{ content.tiktok_script }}</textarea>
 
         <button
+            type="button"
             class="btn-trend mt-2"
             onclick="copyText('tiktok-{{ content.id }}')">
 
             📋 Copy TikTok
+
+        </button>
+
+
+        <h5>
+            🎵 TikTok Caption
+        </h5>
+
+        <textarea
+            id="caption-{{ content.id }}"
+            class="form-control"
+            rows="6"
+            readonly>{{ content.tiktok_caption }}</textarea>
+
+        <button
+            type="button"
+            class="btn-trend mt-2"
+            onclick="copyText('caption-{{ content.id }}')">
+
+            📋 Copy Caption
 
         </button>
 
@@ -394,6 +435,7 @@ Content Hub
             readonly>{{ content.telegram_post }}</textarea>
 
         <button
+            type="button"
             class="btn-trend mt-2"
             onclick="copyText('telegram-{{ content.id }}')">
 
@@ -423,8 +465,6 @@ Content Hub
 </div>
 
 {% endfor %}
-
-</form>
 
 <script>
 
