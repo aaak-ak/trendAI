@@ -6,6 +6,8 @@ __pycache__/
 
 # Env (секрети)
 .env
+.env.*
+!.env.example
 venv/
 
 # Logs
@@ -34,3 +36,7 @@ htmlcov/
 .vscode/
 .idea/
 *.swp
+
+# Claude Code (локальні правила та налаштування, не публікуються)
+.claude/
+CLAUDE.md

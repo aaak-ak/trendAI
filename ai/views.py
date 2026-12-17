@@ -42,6 +42,7 @@ def send_to_telegram(message):
     )
 
 # --- Django views для HTML ---
+@login_required
 def ai_generate(request):
 
     products = Product.objects.all()
@@ -134,6 +135,7 @@ def index(request):
     """
     return render(request, "ai/index.html")
 
+@login_required
 def import_products_page(request):
 
     return render(
@@ -141,6 +143,7 @@ def import_products_page(request):
         "ai/import_products.html"
     )
 
+@login_required
 @require_POST
 def import_products_submit(request):
 
@@ -185,9 +188,11 @@ def generate_video(request, product_id):
         "ai:content_hub"
     )
 
+@login_required
 @require_POST
 def publish_content(request, product_id):
-    product = Product.objects.get(
+    product = get_object_or_404(
+        Product,
         id=product_id
     )
 
@@ -221,6 +226,7 @@ def publish_content(request, product_id):
         "ai:content_hub"
     )
 
+@login_required
 @require_POST
 def bulk_publish(request):
 
@@ -271,10 +277,12 @@ def bulk_publish(request):
         "ai:content_hub"
     )
 
+@login_required
 @require_POST
 def mark_winner(request, product_id):
 
-    product = Product.objects.get(
+    product = get_object_or_404(
+        Product,
         id=product_id
     )
 
@@ -286,6 +294,7 @@ def mark_winner(request, product_id):
         "ai:content_hub"
     )
 
+@login_required
 def content_hub(request):
 
     workflow_filter = request.GET.get(

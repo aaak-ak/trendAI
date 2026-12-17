@@ -1,6 +1,8 @@
 import os
 import requests
 from django.shortcuts import (render, get_object_or_404, redirect)
+from django.contrib.auth.decorators import login_required
+from django.views.decorators.http import require_POST
 from rest_framework import viewsets
 from ai.models import Content
 
@@ -108,6 +110,8 @@ def product_detail(request, pk):
     )
 
 
+@login_required
+@require_POST
 def mark_published(request, pk):
 
     product = get_object_or_404(
@@ -148,6 +152,8 @@ def mark_published(request, pk):
     )
 
 
+@login_required
+@require_POST
 def mark_winner(request, pk):
 
     product = get_object_or_404(

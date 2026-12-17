@@ -1,4 +1,5 @@
 from django.shortcuts import render, get_object_or_404, redirect
+from django.contrib.auth.decorators import login_required
 from product_engine.models import Product
 from analytics.scoring import score
 from .models import Click, Analytics
@@ -10,6 +11,7 @@ class AnalyticsViewSet(viewsets.ModelViewSet):
     serializer_class = AnalyticsSerializer
 
 
+@login_required
 def dashboard(request):
     # Отримуємо всі продукти
     products = Product.objects.all()
