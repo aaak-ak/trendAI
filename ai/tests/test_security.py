@@ -215,6 +215,15 @@ def test_admin_requires_login(client):
     assert response.url.startswith(LOGIN_URL)
 
 
+# ---------- 5. OAuth callback не розкриває параметри ----------
+
+@pytest.mark.django_db
+def test_callback_removed_and_does_not_echo_code(client):
+    response = client.get("/callback/?code=secret123&state=xyz")
+    assert response.status_code == 404
+    assert b"secret123" not in response.content
+
+
 # ---------- Публічні маршрути працюють як раніше ----------
 
 @pytest.mark.django_db

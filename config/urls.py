@@ -12,15 +12,6 @@ from trends.views import TrendViewSet, TrendCandidateViewSet
 def health_check(request):
     return JsonResponse({"status": "ok"})
 
-def aliexpress_callback(request):
-    code = request.GET.get("code")
-
-    return JsonResponse({
-        "status": "ok",
-        "code": code,
-        "all_params": dict(request.GET)
-    })
-
 # Router для DRF
 router = routers.DefaultRouter()
 router.register(r'products', ProductViewSet)          # API: /api/products/
@@ -37,7 +28,6 @@ urlpatterns = [
     path("analytics/", include("analytics.urls")),     # маршрути аналітики
     path("traffic/", include("traffic.urls")),         # маршрути трафіку
     path("api/", include(router.urls)),                # API маршрути
-    path("callback/", aliexpress_callback),
 ]
 
 if settings.DEBUG:
