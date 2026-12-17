@@ -39,6 +39,10 @@ ALIEXPRESS_APP_KEY = os.getenv("ALIEXPRESS_APP_KEY")
 ALIEXPRESS_APP_SECRET = os.getenv("ALIEXPRESS_APP_SECRET")
 # Публічний Tracking ID з AliExpress Portals (не секрет), напр. trendai_telegram
 ALIEXPRESS_TRACKING_ID = os.getenv("ALIEXPRESS_TRACKING_ID")
+# Окремий Tracking ID для трафіку з TikTok (звіти AliExpress по каналах)
+ALIEXPRESS_TIKTOK_TRACKING_ID = os.getenv(
+    "ALIEXPRESS_TIKTOK_TRACKING_ID", "trendai_tiktok"
+)
 
 # Claude API (ключ: ANTHROPIC_API_KEY або `ant auth login` локально)
 # Модель для генерації контенту; напр. claude-haiku-5-5 — дешевше.

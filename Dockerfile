@@ -14,6 +14,10 @@ RUN pip install --no-cache-dir -r requirements.txt
 # Скопіювати весь код
 COPY . .
 
+# AliExpress SDK (пакет iop) з репозиторію — потрібен для імпорту товарів
+# і партнерських посилань на сайті (локально встановлений через pip -e)
+RUN pip install --no-cache-dir ./aliexpress_sdk/python
+
 # команда виконає міграції та збір статики перед запуском Gunicorn.
 # --timeout 120: імпорт товарів і генерація відео довші за типові 30 с.
 CMD ["bash", "-c", "python manage.py migrate --noinput && python manage.py collectstatic --noinput && gunicorn config.wsgi:application --bind 0.0.0.0:10000 --timeout 120"]

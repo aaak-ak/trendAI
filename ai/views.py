@@ -192,6 +192,11 @@ def generate_video(request, product_id):
 
     generate_and_save_video(product)
 
+    # Є відео для TikTok — створюємо й посилання з tracking ID TikTok
+    from ai.aliexpress_service import ensure_tiktok_link
+
+    ensure_tiktok_link(product)
+
     return redirect(
         "ai:content_hub"
     )

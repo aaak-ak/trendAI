@@ -188,9 +188,63 @@ def buy_product(request, pk):
         update_fields=["clicks"]
     )
 
+    # Трафік із TikTok — посилання з tracking ID TikTok (якщо вже є)
+    if request.GET.get("src") == "tiktok" and product.tiktok_link:
+        return redirect(product.tiktok_link)
+
     return redirect(
         product.affiliate_link
     )
+
+TIKTOK_PAGE_LIMIT = 60
+
+
+def tiktok_bio(request):
+    """
+    Публічна сторінка для посилання в профілі TikTok:
+    товари з готовим відео + пошук за номером товару (= id).
+    """
+    query = request.GET.get("n", "").strip().lstrip("#")
+
+    products = list(
+        Product.objects.filter(
+            videos__status="READY",
+            affiliate_link__isnull=False,
+        )
+        .exclude(affiliate_link="")
+        .distinct()
+        .order_by("-id")[:TIKTOK_PAGE_LIMIT]
+    )
+
+    found = None
+    not_found = False
+
+    if query:
+
+        if query.isdigit():
+            found = (
+                Product.objects.filter(pk=int(query))
+                .exclude(affiliate_link__isnull=True)
+                .exclude(affiliate_link="")
+                .first()
+            )
+
+        if found:
+            products = [found] + [p for p in products if p.pk != found.pk]
+        else:
+            not_found = True
+
+    return render(
+        request,
+        "product_engine/tiktok.html",
+        {
+            "products": products,
+            "query": query,
+            "found": found,
+            "not_found": not_found,
+        },
+    )
+
 
 def send_to_telegram(message):
     token = os.getenv("TELEGRAM_BOT_TOKEN")

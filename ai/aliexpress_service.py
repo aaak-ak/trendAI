@@ -334,12 +334,12 @@ def _api_error_code(body):
     return None
 
 
-def fetch_product_detail_with_retry(product_id):
+def _call_with_rate_limit_retry(func, *args, label=""):
     """
-    Деталі товару; при ApiCallLimit чекає й повторює запит
+    Викликає запит до AliExpress; при ApiCallLimit чекає й повторює
     (не більше GALLERY_RETRY_ATTEMPTS разів).
     """
-    result = test_product_detail(product_id)
+    result = func(*args)
 
     for attempt in range(GALLERY_RETRY_ATTEMPTS):
 
@@ -347,16 +347,112 @@ def fetch_product_detail_with_retry(product_id):
             break
 
         print(
-            f"ALIEXPRESS RATE LIMIT (product {product_id}): "
+            f"ALIEXPRESS RATE LIMIT ({label}): "
             f"retry {attempt + 1}/{GALLERY_RETRY_ATTEMPTS} "
             f"in {GALLERY_RETRY_DELAY}s"
         )
 
         time.sleep(GALLERY_RETRY_DELAY)
 
-        result = test_product_detail(product_id)
+        result = func(*args)
 
     return result
+
+
+def fetch_product_detail_with_retry(product_id):
+    """Деталі товару з повтором при ApiCallLimit."""
+    return _call_with_rate_limit_retry(
+        test_product_detail,
+        product_id,
+        label=f"product {product_id}",
+    )
+
+
+# --- Партнерські посилання для окремих каналів (TikTok тощо) ---
+
+def request_promotion_link(source_url, tracking_id):
+    client = get_client()
+
+    request = IopRequest("aliexpress.affiliate.link.generate")
+
+    request.add_api_param("promotion_link_type", "0")
+    request.add_api_param("source_values", source_url)
+    request.add_api_param("tracking_id", tracking_id)
+
+    return client.execute(request).body
+
+
+def generate_promotion_link(source_url, tracking_id):
+    """
+    Партнерське посилання на source_url з указаним Tracking ID.
+    Повертає None, якщо AliExpress не дав посилання.
+    """
+    body = _call_with_rate_limit_retry(
+        request_promotion_link,
+        source_url,
+        tracking_id,
+        label=f"link {source_url}",
+    )
+
+    try:
+        links = (
+            body
+            ["aliexpress_affiliate_link_generate_response"]
+            ["resp_result"]
+            ["result"]
+            ["promotion_links"]
+            ["promotion_link"]
+        )
+
+        link = links[0]["promotion_link"]
+
+    except Exception as e:
+
+        print(
+            f"LINK GENERATE ERROR ({source_url}): "
+            f"{type(e).__name__}: {e}; "
+            f"AliExpress response: {_describe_api_response(body)}"
+        )
+
+        return None
+
+    return link or None
+
+
+def ensure_tiktok_link(product):
+    """
+    Створює посилання з Tracking ID для TikTok один раз і зберігає його.
+    Помилки не ламають роботу: тоді «Buy» веде на звичайне посилання.
+    """
+    if product.tiktok_link:
+        return product.tiktok_link
+
+    tracking_id = getattr(settings, "ALIEXPRESS_TIKTOK_TRACKING_ID", None)
+
+    if not product.aliexpress_id or not tracking_id:
+        return None
+
+    source_url = (
+        f"https://www.aliexpress.com/item/{product.aliexpress_id}.html"
+    )
+
+    try:
+        link = generate_promotion_link(source_url, tracking_id)
+
+    except Exception as e:
+
+        print(
+            f"TIKTOK LINK ERROR (product {product.id}): "
+            f"{type(e).__name__}: {e}"
+        )
+
+        return None
+
+    if link:
+        product.tiktok_link = link
+        product.save(update_fields=["tiktok_link"])
+
+    return link
 
 
 def import_product_images(product):

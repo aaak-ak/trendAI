@@ -28,6 +28,8 @@ class Product(models.Model):
 
     # партнерське посилання (promotion_link AliExpress може бути > 500 символів)
     affiliate_link = models.CharField(max_length=2048, blank=True, null=True)
+    # окреме партнерське посилання для трафіку з TikTok (tracking ID trendai_tiktok)
+    tiktok_link = models.CharField(max_length=2048, blank=True, null=True)
     image = models.ImageField(upload_to='products/', blank=True, null=True)
     likes = models.PositiveIntegerField(default=0)
 

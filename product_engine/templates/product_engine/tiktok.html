@@ -1,0 +1,112 @@
+{% extends "product_engine/base.html" %}
+
+{% block title %}
+Products from TikTok
+{% endblock %}
+
+{% block content %}
+
+<div class="card-ai text-center">
+
+    <h1 style="font-size:28px; font-weight:800;">
+        🛒 Products from our TikTok
+    </h1>
+
+    <p class="text-secondary mt-2">
+        Enter the product number from the video
+    </p>
+
+    <form method="get" action="{% url 'tiktok_bio' %}" class="mt-3">
+
+        <div class="d-flex gap-2 justify-content-center">
+
+            <input
+                type="text"
+                name="n"
+                inputmode="numeric"
+                class="form-control form-control-lg"
+                style="max-width:220px;"
+                placeholder="e.g. 211"
+                value="{{ query }}">
+
+            <button type="submit" class="btn-trend" style="border:none;">
+                Find
+            </button>
+
+        </div>
+
+    </form>
+
+    {% if not_found %}
+
+        <p class="mt-3" style="color:#ef4444;">
+            Product #{{ query }} not found. Check the number in the video.
+        </p>
+
+    {% endif %}
+
+</div>
+
+{% for product in products %}
+
+<div
+    class="card-ai mt-3"
+    {% if found and product.pk == found.pk %}
+    style="border:2px solid #84cc16;"
+    {% endif %}>
+
+    <div class="d-flex gap-3 align-items-center">
+
+        {% if product.image_url %}
+
+            <img
+                src="{{ product.image_url }}"
+                alt="{{ product.title }}"
+                loading="lazy"
+                style="width:96px; height:96px; object-fit:cover; border-radius:12px;">
+
+        {% endif %}
+
+        <div style="flex:1; min-width:0;">
+
+            <div style="font-size:24px; font-weight:800; color:#84cc16;">
+                #{{ product.pk }}
+            </div>
+
+            <div style="font-weight:600; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">
+                {{ product.title }}
+            </div>
+
+            <div style="color:#22d3ee;">
+                $ {{ product.price }}
+            </div>
+
+        </div>
+
+    </div>
+
+    <a
+        href="{% url 'buy_product' product.pk %}?src=tiktok"
+        class="btn-trend mt-3"
+        rel="nofollow sponsored"
+        style="display:block; text-align:center; text-decoration:none;">
+
+        🛒 Buy on AliExpress
+
+    </a>
+
+</div>
+
+{% empty %}
+
+<div class="card-ai mt-3 text-center">
+    No products yet — check back soon!
+</div>
+
+{% endfor %}
+
+<p class="text-secondary text-center mt-4" style="font-size:12px;">
+    We may earn a commission from purchases made through these links.
+</p>
+
+{% endblock %}

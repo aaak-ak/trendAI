@@ -3,7 +3,7 @@ from django.urls import path, include
 from django.conf import settings
 from django.conf.urls.static import static
 from django.http import JsonResponse
-from product_engine.views import home, ProductViewSet
+from product_engine.views import home, tiktok_bio, ProductViewSet
 from rest_framework import routers
 from analytics.views import AnalyticsViewSet
 from trends.views import TrendViewSet, TrendCandidateViewSet
@@ -22,6 +22,7 @@ router.register(r'trend_candidates', TrendCandidateViewSet)
 urlpatterns = [
     path("", home, name="home"),                       # головна сторінка
     path("products/", include("product_engine.urls")), # каталог продуктів
+    path("tiktok/", tiktok_bio, name="tiktok_bio"),    # посилання в профілі TikTok
     path("ping/", health_check),                       # health endpoint
     path("admin/", admin.site.urls),                   # адмінка
     path("ai/", include(("ai.urls", "ai"), namespace="ai")),  # AI namespace
