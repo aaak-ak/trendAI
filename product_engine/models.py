@@ -26,7 +26,8 @@ class Product(models.Model):
     ebay_id = models.CharField(max_length=50, blank=True, null=True)
     etsy_id = models.CharField(max_length=50, blank=True, null=True)
 
-    affiliate_link = models.CharField(max_length=500, blank=True, null=True)  # партнерське посилання
+    # партнерське посилання (promotion_link AliExpress може бути > 500 символів)
+    affiliate_link = models.CharField(max_length=2048, blank=True, null=True)
     image = models.ImageField(upload_to='products/', blank=True, null=True)
     likes = models.PositiveIntegerField(default=0)
 

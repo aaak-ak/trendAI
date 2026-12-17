@@ -103,7 +103,9 @@ def test_all_found_products_are_imported(aliexpress):
 
     result = import_products("phone")
 
-    assert result == {"found": 3, "imported": 3, "updated": 0, "skipped": 0}
+    assert result == {
+        "found": 3, "imported": 3, "updated": 0, "skipped": 0, "failed": 0
+    }
     assert Product.objects.filter(platform="AliExpress").count() == 3
     assert aliexpress.generate_content.call_count == 3
 
@@ -120,7 +122,9 @@ def test_reimport_updates_existing_and_their_links(aliexpress):
 
     result = import_products("phone")
 
-    assert result == {"found": 3, "imported": 0, "updated": 3, "skipped": 0}
+    assert result == {
+        "found": 3, "imported": 0, "updated": 3, "skipped": 0, "failed": 0
+    }
     product = Product.objects.get(aliexpress_id="1001")
     assert product.affiliate_link == "https://s.click.aliexpress.com/e/_promo1"
     # Контент повторно не генерується
@@ -133,8 +137,40 @@ def test_items_without_promotion_link_are_skipped(aliexpress):
 
     result = import_products("phone")
 
-    assert result == {"found": 2, "imported": 1, "updated": 0, "skipped": 1}
+    assert result == {
+        "found": 2, "imported": 1, "updated": 0, "skipped": 1, "failed": 0
+    }
     assert not Product.objects.filter(aliexpress_id="1002").exists()
+
+
+@pytest.mark.django_db
+def test_long_promotion_link_is_saved(aliexpress):
+    long_link = "https://s.click.aliexpress.com/e/_promo?" + "a" * 1500
+    item = make_item(1)
+    item["promotion_link"] = long_link
+    aliexpress.set_items([item])
+
+    result = import_products("phone")
+
+    assert result["imported"] == 1
+    product = Product.objects.get(aliexpress_id="1001")
+    assert product.affiliate_link == long_link
+
+
+@pytest.mark.django_db
+def test_one_failing_product_does_not_stop_import(aliexpress):
+    bad = make_item(2)
+    bad["sale_price"] = "not-a-price"  # помилка при збереженні
+    aliexpress.set_items([make_item(1), bad, make_item(3)])
+
+    result = import_products("phone")
+
+    assert result == {
+        "found": 3, "imported": 2, "updated": 0, "skipped": 0, "failed": 1
+    }
+    assert Product.objects.filter(aliexpress_id="1001").exists()
+    assert not Product.objects.filter(aliexpress_id="1002").exists()
+    assert Product.objects.filter(aliexpress_id="1003").exists()
 
 
 @pytest.mark.django_db

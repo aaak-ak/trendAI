@@ -2,6 +2,7 @@ import os
 import re
 
 from django.conf import settings
+from django.db import transaction
 
 from ai.models import Content
 from product_engine.models import (
@@ -159,6 +160,8 @@ def import_products(keyword, limit=10):
 
     skipped = 0
 
+    failed = 0
+
     for item in products:
 
         affiliate_link = item.get("promotion_link")
@@ -175,62 +178,93 @@ def import_products(keyword, limit=10):
 
             continue
 
-        product, created = Product.objects.get_or_create(
-            aliexpress_id=str(item["product_id"]),
-            defaults={
-                "title": item["title"],
-                "price": item["price"],
-                "description": item["title"],
-                "platform": "AliExpress",
-                "affiliate_link": affiliate_link,
-                "image_url": item["image"],
-                "commission_rate": item["commission_rate"],
-            }
-        )
+        # Помилка одного товару не зупиняє імпорт інших.
+        # atomic: якщо товар не вдалося обробити, його зміни відкочуються.
+        try:
+
+            with transaction.atomic():
+
+                created = import_single_product(item, affiliate_link)
+
+        except Exception as e:
+
+            failed += 1
+
+            print(
+                f"IMPORT FAILED {item.get('product_id')}: "
+                f"{type(e).__name__}: {e}"
+            )
+
+            continue
 
         if created:
-
             imported += 1
-
-            generate_initial_content(product)
-
         else:
-
             updated += 1
-
-            product.image_url = item["image"]
-            product.commission_rate = item["commission_rate"]
-            # Старі товари отримують партнерське посилання
-            product.affiliate_link = affiliate_link
-
-            product.save()
-
-        # Automatically import AliExpress gallery
-        if not ProductImage.objects.filter(
-            product=product
-        ).exists():
-
-            try:
-                image_count = import_product_images(product)
-
-                print(
-                    f"PRODUCT {product.id}: "
-                    f"{image_count} gallery images imported"
-                    )
-
-            except Exception as e:
-
-                print(
-                    f"PRODUCT {product.id}: "
-                    f"GALLERY IMPORT ERROR: {e}"
-                )
 
     return {
         "found": found,
         "imported": imported,
         "updated": updated,
         "skipped": skipped,
+        "failed": failed,
     }
+
+
+def import_single_product(item, affiliate_link):
+    """
+    Створює або оновлює один товар.
+    Повертає True, якщо товар новий.
+    """
+    product, created = Product.objects.get_or_create(
+        aliexpress_id=str(item["product_id"]),
+        defaults={
+            "title": item["title"],
+            "price": item["price"],
+            "description": item["title"],
+            "platform": "AliExpress",
+            "affiliate_link": affiliate_link,
+            "image_url": item["image"],
+            "commission_rate": item["commission_rate"],
+        }
+    )
+
+    if created:
+
+        generate_initial_content(product)
+
+    else:
+
+        product.image_url = item["image"]
+        product.commission_rate = item["commission_rate"]
+        # Старі товари отримують партнерське посилання
+        product.affiliate_link = affiliate_link
+
+        product.save()
+
+    # Automatically import AliExpress gallery
+    if not ProductImage.objects.filter(
+        product=product
+    ).exists():
+
+        try:
+            # savepoint: помилка галереї не відкочує сам товар
+            with transaction.atomic():
+                image_count = import_product_images(product)
+
+            print(
+                f"PRODUCT {product.id}: "
+                f"{image_count} gallery images imported"
+                )
+
+        except Exception as e:
+
+            print(
+                f"PRODUCT {product.id}: "
+                f"GALLERY IMPORT ERROR: {e}"
+            )
+
+    return created
 
 def test_product_detail(product_id):
 
