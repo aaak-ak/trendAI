@@ -40,6 +40,10 @@ ALIEXPRESS_APP_SECRET = os.getenv("ALIEXPRESS_APP_SECRET")
 # Публічний Tracking ID з AliExpress Portals (не секрет), напр. trendai_telegram
 ALIEXPRESS_TRACKING_ID = os.getenv("ALIEXPRESS_TRACKING_ID")
 
+# Claude API (ключ: ANTHROPIC_API_KEY або `ant auth login` локально)
+# Модель для генерації контенту; напр. claude-haiku-5-5 — дешевше.
+AI_MODEL = os.getenv("AI_MODEL", "claude-opus-5-5")
+
 # Довіряти Railway-проксі
 SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
 

@@ -4,35 +4,105 @@ import random
 import requests
 import textwrap
 import subprocess
+import contextvars
 from pathlib import Path
-from openai import OpenAI
+
+import anthropic
+from django.conf import settings
+
 from ai.models import Video
 from ai.models import Content
 from django.core.files import File
 from product_engine.models import ProductImage
 
-client = OpenAI(
-    api_key=os.getenv("OPENAI_API_KEY")
-)
+
+# --- Claude API ---
+
+# Моделі, що підтримують server-side fallback: якщо модель відмовить
+# (фільтри безпеки), API сам повторить запит на іншій моделі.
+# Claude Haiku 5.5 його не підтримує — для нього параметр не передаємо.
+FALLBACK_CAPABLE_MODELS = {
+    "claude-opus-5-5",
+    "claude-opus-5",
+    "claude-sonnet-5-5",
+    "claude-fable-5-1",
+    "claude-fable-5-2",
+}
+
+# Коли True — ask_gpt не робить запитів (використовуються шаблони)
+_ai_disabled = contextvars.ContextVar("ai_disabled", default=False)
+
+_client = None
+
+
+class AIRefusalError(Exception):
+    """Модель відмовилася відповідати (stop_reason == 'refusal')."""
+
+
+def get_ai_client():
+    """
+    Клієнт створюється при першому використанні, а не під час імпорту,
+    щоб Django запускався навіть без налаштованого ключа.
+    Облікові дані: ANTHROPIC_API_KEY або профіль `ant auth login`.
+    """
+    global _client
+
+    if _client is None:
+        _client = anthropic.Anthropic()
+
+    return _client
+
+
+def _create_message(**params):
+    model = settings.AI_MODEL
+    client = get_ai_client()
+
+    if model in FALLBACK_CAPABLE_MODELS:
+        return client.beta.messages.create(
+            model=model,
+            betas=["server-side-fallback-2026-07-01"],
+            fallbacks="default",
+            **params,
+        )
+
+    return client.messages.create(model=model, **params)
+
+
+def _response_text(response) -> str:
+    if response.stop_reason == "refusal":
+        raise AIRefusalError("model declined the request")
+
+    for block in response.content:
+        if block.type == "text":
+            return block.text
+
+    raise ValueError("no text block in AI response")
 
 
 def ask_gpt(prompt: str) -> str:
+    """
+    Текстовий запит до Claude. Назва збережена для сумісності.
+    Помилки прокидаються далі — функції генерації мають власні шаблони.
+    """
+    if _ai_disabled.get():
+        raise RuntimeError("AI disabled: using templates")
 
     try:
-        response = client.chat.completions.create(
-            model="gpt-4o-mini",
+        response = _create_message(
+            max_tokens=16000,
+            output_config={"effort": "low"},
             messages=[
                 {
                     "role": "user",
                     "content": prompt
                 }
-            ]
+            ],
         )
 
-        return response.choices[0].message.content
+        return _response_text(response)
 
-    except Exception as e:
-        print("OPENAI ERROR:", e)
+    except anthropic.AnthropicError as e:
+        print("AI API ERROR:", e)
         raise
 
 def generate_description(title: str) -> str:
@@ -390,14 +460,47 @@ def _normalize_hashtags(value):
     return hashtags
 
 
+CONTENT_BUNDLE_SCHEMA = {
+    "type": "object",
+    "properties": {
+        "description": {"type": "string"},
+        "hook": {"type": "string"},
+        "hashtags": {
+            "type": "array",
+            "items": {"type": "string"},
+        },
+        "tiktok_script": {"type": "string"},
+    },
+    "required": ["description", "hook", "hashtags", "tiktok_script"],
+    "additionalProperties": False,
+}
+
+
+def _template_bundle(title: str) -> dict:
+    """
+    Запасний контент із наявних шаблонів, без жодного запиту до AI.
+    """
+    token = _ai_disabled.set(True)
+
+    try:
+        return {
+            "description": generate_description(title),
+            "hook": generate_hook(title),
+            "hashtags": generate_hashtags(title),
+            "tiktok_script": generate_scripts(title)[0],
+        }
+    finally:
+        _ai_disabled.reset(token)
+
+
 def generate_content_bundle(title: str) -> dict:
     """
-    Увесь AI-контент для товару одним запитом до GPT (JSON),
-    замість окремого запиту на кожне поле.
+    Увесь AI-контент для товару одним запитом до Claude.
+    Structured outputs (json_schema) гарантують відповідь за схемою.
 
     Повертає dict: description, hook, hashtags (list), tiktok_script.
-    Якщо відповідь некоректна — використовує наявні окремі функції
-    (у них є власні запасні шаблони).
+    При будь-якій помилці (API недоступне, відмова моделі, некоректні
+    дані) — шаблони, без повторних запитів.
     """
     prompt = f"""
     You are an affiliate marketing copywriter.
@@ -405,26 +508,32 @@ def generate_content_bundle(title: str) -> dict:
     Product:
     {title}
 
-    Return a JSON object with exactly these keys:
+    Write:
     - "description": short affiliate product description, 2-3 persuasive sentences highlighting benefits
     - "hook": one viral TikTok hook, one sentence
-    - "hashtags": array of 10 hashtags, each starting with #
+    - "hashtags": 10 hashtags, each starting with #
     - "tiktok_script": one short TikTok marketing script, 5-8 short lines separated by newlines
     """
 
     try:
-        response = client.chat.completions.create(
-            model="gpt-4o-mini",
+        response = _create_message(
+            max_tokens=16000,
+            output_config={
+                "effort": "low",
+                "format": {
+                    "type": "json_schema",
+                    "schema": CONTENT_BUNDLE_SCHEMA,
+                },
+            },
             messages=[
                 {
                     "role": "user",
                     "content": prompt
                 }
             ],
-            response_format={"type": "json_object"},
         )
 
-        data = json.loads(response.choices[0].message.content)
+        data = json.loads(_response_text(response))
 
         bundle = {
             "description": str(data["description"]).strip(),
@@ -440,14 +549,9 @@ def generate_content_bundle(title: str) -> dict:
 
     except Exception as e:
 
-        print("CONTENT BUNDLE FALLBACK:", e)
+        print("CONTENT BUNDLE FALLBACK:", type(e).__name__, e)
 
-        return {
-            "description": generate_description(title),
-            "hook": generate_hook(title),
-            "hashtags": generate_hashtags(title),
-            "tiktok_script": generate_scripts(title)[0],
-        }
+        return _template_bundle(title)
 
 
 def generate_telegram_post(title: str):

@@ -1,21 +1,24 @@
 """
-Тести AI-генерації контенту:
-- створення Product більше не запускає AI (сигнал post_save прибрано);
-- generate_content_bundle робить один запит до GPT і розбирає JSON;
-- при некоректній відповіді використовуються запасні функції;
+Тести AI-генерації контенту (Claude API):
+- створення Product не запускає AI;
+- generate_content_bundle робить один запит і розбирає JSON;
+- Opus іде з server-side fallback, Haiku — без нього;
+- відмова моделі, помилка API чи некоректна відповідь → шаблони,
+  без повторних запитів;
 - імпорт генерує контент одним запитом на товар.
 
-Реальних запитів до OpenAI немає: клієнт замінено заглушкою.
+Реальних запитів до Claude немає: клієнт замінено заглушкою.
 """
 import json
 from unittest import mock
 
+import anthropic
 import pytest
 
 from ai import services
 from ai.aliexpress_service import generate_initial_content
 from ai.models import Content
-from ai.services import generate_content_bundle
+from ai.services import generate_content_bundle, generate_hook
 from product_engine.models import Product
 
 VALID_RESPONSE = {
@@ -26,89 +29,155 @@ VALID_RESPONSE = {
 }
 
 
-def gpt_reply(content):
-    response = mock.Mock()
-    response.choices = [mock.Mock(message=mock.Mock(content=content))]
-    return response
+def claude_reply(text, stop_reason="end_turn"):
+    return mock.Mock(
+        stop_reason=stop_reason,
+        content=[
+            mock.Mock(type="thinking"),
+            mock.Mock(type="text", text=text),
+        ],
+    )
 
 
 @pytest.fixture
-def gpt():
-    with mock.patch.object(services, "client") as client:
-        yield client.chat.completions.create
+def ai(settings):
+    """Заглушка клієнта Claude. За замовчуванням модель — Opus."""
+    settings.AI_MODEL = "claude-opus-5-5"
+
+    client = mock.Mock()
+
+    with mock.patch.object(services, "get_ai_client", return_value=client):
+        yield client
+
+
+def all_calls(client):
+    return (
+        client.beta.messages.create.call_count
+        + client.messages.create.call_count
+    )
 
 
 @pytest.mark.django_db
-def test_product_create_does_not_call_ai(gpt):
+def test_product_create_does_not_call_ai(ai):
     product = Product.objects.create(title="Plain product", price=5)
 
-    gpt.assert_not_called()
+    assert all_calls(ai) == 0
     assert not Content.objects.filter(product=product).exists()
 
 
-def test_bundle_single_request_and_parsed(gpt):
-    gpt.return_value = gpt_reply(json.dumps(VALID_RESPONSE))
+def test_bundle_single_request_and_parsed(ai):
+    ai.beta.messages.create.return_value = claude_reply(
+        json.dumps(VALID_RESPONSE)
+    )
 
     bundle = generate_content_bundle("Car gadget")
 
-    assert gpt.call_count == 1
-    assert gpt.call_args.kwargs["response_format"] == {"type": "json_object"}
+    assert all_calls(ai) == 1
+    kwargs = ai.beta.messages.create.call_args.kwargs
+    assert kwargs["model"] == "claude-opus-5-5"
+    assert kwargs["output_config"]["format"]["type"] == "json_schema"
+    assert kwargs["output_config"]["effort"] == "low"
+
     assert bundle["description"] == "Compact and useful gadget."
     assert bundle["hook"] == "You need this in your car."
     assert bundle["hashtags"] == ["#car", "#gadgets", "#viral"]
-    # Увесь сценарій, а не лише перший рядок
     assert bundle["tiktok_script"] == "Line one.\nLine two.\nLine three."
 
 
-def test_bundle_hashtags_as_string(gpt):
+def test_opus_uses_server_side_fallback(ai):
+    ai.beta.messages.create.return_value = claude_reply(
+        json.dumps(VALID_RESPONSE)
+    )
+
+    generate_content_bundle("x")
+
+    kwargs = ai.beta.messages.create.call_args.kwargs
+    assert kwargs["fallbacks"] == "default"
+    assert kwargs["betas"] == ["server-side-fallback-2026-07-01"]
+
+
+def test_haiku_without_fallback_param(ai, settings):
+    settings.AI_MODEL = "claude-haiku-5-5"
+    ai.messages.create.return_value = claude_reply(json.dumps(VALID_RESPONSE))
+
+    generate_content_bundle("x")
+
+    ai.beta.messages.create.assert_not_called()
+    kwargs = ai.messages.create.call_args.kwargs
+    assert kwargs["model"] == "claude-haiku-5-5"
+    assert "fallbacks" not in kwargs
+
+
+def test_bundle_hashtags_as_string(ai):
     data = dict(VALID_RESPONSE, hashtags="#a, b #c")
-    gpt.return_value = gpt_reply(json.dumps(data))
+    ai.beta.messages.create.return_value = claude_reply(json.dumps(data))
 
     assert generate_content_bundle("x")["hashtags"] == ["#a", "#b", "#c"]
 
 
-@pytest.mark.parametrize("content", [
-    "not a json",
-    json.dumps({"description": "only one field"}),
-    json.dumps(dict(VALID_RESPONSE, hook="")),
+@pytest.mark.parametrize("setup", [
+    "api_error",
+    "refusal",
+    "not_json",
+    "empty_field",
 ])
-def test_bundle_falls_back_on_bad_response(gpt, content):
-    gpt.return_value = gpt_reply(content)
+def test_bundle_falls_back_to_templates_without_extra_calls(ai, setup):
+    create = ai.beta.messages.create
 
-    with mock.patch.object(
-        services, "generate_description", return_value="fb-description"
-    ), mock.patch.object(
-        services, "generate_hook", return_value="fb-hook"
-    ), mock.patch.object(
-        services, "generate_hashtags", return_value=["#fb"]
-    ), mock.patch.object(
-        services, "generate_scripts", return_value=["fb-script"]
-    ):
-        bundle = generate_content_bundle("x")
+    if setup == "api_error":
+        create.side_effect = anthropic.AnthropicError("no credits")
+    elif setup == "refusal":
+        create.return_value = claude_reply("", stop_reason="refusal")
+    elif setup == "not_json":
+        create.return_value = claude_reply("not a json")
+    else:
+        create.return_value = claude_reply(
+            json.dumps(dict(VALID_RESPONSE, hook=""))
+        )
 
-    assert bundle == {
-        "description": "fb-description",
-        "hook": "fb-hook",
-        "hashtags": ["#fb"],
-        "tiktok_script": "fb-script",
-    }
+    bundle = generate_content_bundle("Mystery item")
+
+    # Лише один (невдалий) запит — шаблони без повторних звернень до AI
+    assert all_calls(ai) == 1
+    assert bundle["hook"] == (
+        "You won't believe how useful this gadget is: Mystery item"
+    )
+    assert bundle["description"]
+    assert bundle["hashtags"]
+    assert bundle["tiktok_script"]
+
+
+def test_ask_gpt_error_falls_back_in_field_functions(ai):
+    ai.beta.messages.create.side_effect = anthropic.AnthropicError("down")
+
+    assert generate_hook("Thing") == (
+        "You won't believe how useful this gadget is: Thing"
+    )
+
+
+def test_ask_gpt_returns_text(ai):
+    ai.beta.messages.create.return_value = claude_reply("Great hook!")
+
+    assert generate_hook("Thing") == "Great hook!"
 
 
 @pytest.mark.django_db
-def test_initial_content_uses_one_gpt_request(gpt):
-    gpt.return_value = gpt_reply(json.dumps(VALID_RESPONSE))
+def test_initial_content_uses_one_ai_request(ai):
+    ai.beta.messages.create.return_value = claude_reply(
+        json.dumps(VALID_RESPONSE)
+    )
     product = Product.objects.create(title="Car gadget", price=5)
 
     generate_initial_content(product)
 
-    assert gpt.call_count == 1
+    assert all_calls(ai) == 1
 
     content = Content.objects.get(product=product)
     assert content.hook == "You need this in your car."
     assert content.problem_solution == "Compact and useful gadget."
     assert content.hashtags == "#car #gadgets #viral"
     assert content.tiktok_script == "Line one.\nLine two.\nLine three."
-    assert content.telegram_post  # шаблонний пост, без GPT
+    assert content.telegram_post  # шаблонний пост, без AI
 
     product.refresh_from_db()
     assert product.workflow_status == "READY"
