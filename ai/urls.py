@@ -13,6 +13,7 @@ from ai.views import (
     bulk_publish,
     generate_video,
     job_list,
+    run_pipeline_now,
 )
 
 app_name = "ai"
@@ -90,6 +91,12 @@ urlpatterns = [
         "jobs/",
         job_list,
         name="job_list",
+    ),
+
+    path(
+        "jobs/run-pipeline/",
+        run_pipeline_now,
+        name="run_pipeline_now",
     ),
 
 ]

@@ -75,6 +75,12 @@ def _video(job):
     }
 
 
+def _pipeline(job):
+    from ai.pipeline import run_pipeline
+
+    return run_pipeline(job)
+
+
 @shared_task
 def run_import_job(job_id):
     _run_job(job_id, _import)
@@ -83,3 +89,28 @@ def run_import_job(job_id):
 @shared_task
 def run_video_job(job_id):
     _run_job(job_id, _video)
+
+
+@shared_task
+def run_pipeline_job(job_id):
+    _run_job(job_id, _pipeline)
+
+
+@shared_task
+def run_daily_pipeline():
+    """
+    Запускається Celery Beat за розкладом (config/settings.py).
+    Нічого не робить, доки PIPELINE_ENABLED не увімкнено.
+    """
+    from django.conf import settings
+
+    from ai.jobs import enqueue_pipeline
+
+    if not settings.PIPELINE_ENABLED:
+        print("DAILY PIPELINE: skipped (PIPELINE_ENABLED is not true)")
+        return
+
+    job = enqueue_pipeline(manual=False)
+
+    if job is None:
+        print("DAILY PIPELINE: skipped (already ran today or running)")

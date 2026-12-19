@@ -51,7 +51,11 @@ def get_client():
     )
 
 
-def search_products(keyword, page=1, page_size=10):
+def search_products(keyword, page=1, page_size=10, sort=None):
+    """
+    sort — порядок AliExpress, напр. "LAST_VOLUME_DESC"
+    (найпродаваніші за останній час). Без sort — як раніше.
+    """
     tracking_id = get_tracking_id()
 
     client = get_client()
@@ -64,6 +68,9 @@ def search_products(keyword, page=1, page_size=10):
     request.add_api_param("page_size", str(page_size))
     request.add_api_param("target_currency", "USD")
     request.add_api_param("target_language", "EN")
+
+    if sort:
+        request.add_api_param("sort", sort)
 
     response = client.execute(request)
 
@@ -91,6 +98,10 @@ def search_products(keyword, page=1, page_size=10):
                 # Партнерське посилання з Tracking ID (саме воно дає комісію)
                 "promotion_link": item.get("promotion_link"),
                 "commission_rate": item.get("commission_rate"),
+                # Для відбору товарів в автоконвеєрі (можуть бути відсутні)
+                "volume": item.get("lastest_volume"),
+                "rating": item.get("evaluate_rate"),
+                "discount": item.get("discount"),
             }
         )
 

@@ -4,10 +4,12 @@
 Views викликають лише ці функції: створюється Job, задача йде в Celery.
 Без REDIS_URL Celery виконує задачу одразу (eager) — як раніше.
 """
+from datetime import datetime, time
+
 from django.utils import timezone
 
 from ai.models import Job
-from ai.tasks import run_import_job, run_video_job
+from ai.tasks import run_import_job, run_pipeline_job, run_video_job
 
 
 def _is_eager(task):
@@ -67,5 +69,38 @@ def enqueue_video(product, user=None):
     )
 
     _dispatch(run_video_job, job)
+
+    return job
+
+
+def enqueue_pipeline(user=None, manual=False):
+    """
+    Ставить щоденний конвеєр у чергу.
+    Повертає None, якщо конвеєр уже працює, або (за розкладом)
+    сьогодні вже був успішний чи поточний запуск.
+    Ручний запуск (manual=True) дозволений і після ранкового.
+    """
+    pipelines = Job.objects.filter(kind=Job.KIND_PIPELINE)
+
+    if Job.active().filter(kind=Job.KIND_PIPELINE).exists():
+        return None
+
+    if not manual:
+        today_start = timezone.make_aware(
+            datetime.combine(timezone.localdate(), time.min)
+        )
+
+        if pipelines.filter(
+            created_at__gte=today_start,
+        ).exclude(status=Job.STATUS_FAILED).exists():
+            return None
+
+    job = Job.objects.create(
+        kind=Job.KIND_PIPELINE,
+        params={"manual": manual},
+        created_by=_user_or_none(user),
+    )
+
+    _dispatch(run_pipeline_job, job)
 
     return job

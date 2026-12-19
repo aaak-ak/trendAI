@@ -4,6 +4,7 @@ import random
 import requests
 import textwrap
 import subprocess
+import contextlib
 import contextvars
 from pathlib import Path
 
@@ -32,6 +33,28 @@ FALLBACK_CAPABLE_MODELS = {
 # Коли True — ask_gpt не робить запитів (використовуються шаблони)
 _ai_disabled = contextvars.ContextVar("ai_disabled", default=False)
 
+# Тимчасова заміна моделі (напр. Haiku в автоконвеєрі), див. use_ai_model
+_model_override = contextvars.ContextVar("ai_model_override", default=None)
+
+
+@contextlib.contextmanager
+def use_ai_model(model):
+    """
+    Усі запити до Claude всередині блоку йдуть на вказану модель:
+
+        with use_ai_model("claude-haiku-5-5"):
+            generate_content_bundle(title)
+
+    Без model (None/"") — звичайна settings.AI_MODEL.
+    """
+    token = _model_override.set(model or None)
+
+    try:
+        yield
+
+    finally:
+        _model_override.reset(token)
+
 _client = None
 
 
@@ -54,7 +77,7 @@ def get_ai_client():
 
 
 def _create_message(**params):
-    model = settings.AI_MODEL
+    model = _model_override.get() or settings.AI_MODEL
     client = get_ai_client()
 
     if model in FALLBACK_CAPABLE_MODELS:

@@ -11,7 +11,9 @@ from django.contrib.auth.decorators import login_required
 
 from rest_framework import viewsets
 
-from ai.jobs import enqueue_import, enqueue_video
+from django.conf import settings
+
+from ai.jobs import enqueue_import, enqueue_pipeline, enqueue_video
 from ai.models import Content, Job, Video
 from ai.serializers import ContentSerializer
 
@@ -190,7 +192,21 @@ def job_list(request):
         {
             "jobs": jobs,
             "has_active_jobs": any(job.is_active for job in jobs),
+            "pipeline_enabled": settings.PIPELINE_ENABLED,
+            "pipeline_hour": settings.PIPELINE_HOUR,
+            "pipeline_count": settings.PIPELINE_DAILY_COUNT,
         }
+    )
+
+@login_required
+@require_POST
+def run_pipeline_now(request):
+
+    # Ручний запуск для перевірки; повторний, поки конвеєр працює, ігнорується
+    enqueue_pipeline(request.user, manual=True)
+
+    return redirect(
+        "ai:job_list"
     )
 
 @login_required

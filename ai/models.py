@@ -117,10 +117,12 @@ class Job(models.Model):
 
     KIND_IMPORT = "IMPORT"
     KIND_VIDEO = "VIDEO"
+    KIND_PIPELINE = "PIPELINE"
 
     KIND_CHOICES = [
         (KIND_IMPORT, "Import products"),
         (KIND_VIDEO, "Generate video"),
+        (KIND_PIPELINE, "Daily pipeline"),
     ]
 
     STATUS_QUEUED = "QUEUED"

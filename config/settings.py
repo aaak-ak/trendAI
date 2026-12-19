@@ -2,6 +2,7 @@ import os
 from pathlib import Path
 from dotenv import load_dotenv
 import dj_database_url
+from celery.schedules import crontab
 from django.core.exceptions import ImproperlyConfigured
 
 from config.db_guard import check_database_safety
@@ -62,6 +63,45 @@ CELERY_TASK_SOFT_TIME_LIMIT = 14 * 60
 CELERY_TASK_TIME_LIMIT = 15 * 60
 CELERY_BROKER_CONNECTION_RETRY_ON_STARTUP = True
 CELERY_TASK_IGNORE_RESULT = True
+
+
+def _env_int(name, default):
+    try:
+        return int(os.getenv(name, default))
+    except (TypeError, ValueError):
+        return default
+
+
+# Щоденний автоконвеєр (ai/pipeline.py).
+# Вимкнений, доки PIPELINE_ENABLED=true (змінна сервісу worker на Railway).
+PIPELINE_ENABLED = os.getenv("PIPELINE_ENABLED", "False").lower() == "true"
+PIPELINE_HOUR = _env_int("PIPELINE_HOUR", 6)  # за Києвом
+PIPELINE_DAILY_COUNT = _env_int("PIPELINE_DAILY_COUNT", 5)
+PIPELINE_KEYWORDS_PER_DAY = _env_int("PIPELINE_KEYWORDS_PER_DAY", 3)
+# Дешева модель для масової генерації; ручна генерація — AI_MODEL
+PIPELINE_AI_MODEL = os.getenv("PIPELINE_AI_MODEL", "claude-haiku-5-5")
+PIPELINE_MIN_PRICE = 3
+PIPELINE_MAX_PRICE = 60
+# Категорії для ротації (через кому в змінній PIPELINE_KEYWORDS).
+# Товари, зрозумілі з фото: дім, кухня, авто, телефон, тварини.
+PIPELINE_KEYWORDS = [
+    keyword.strip()
+    for keyword in os.getenv(
+        "PIPELINE_KEYWORDS",
+        "kitchen gadgets,home organizer,car accessories,phone accessories,"
+        "pet supplies,cleaning tools,led lights,beauty tools,"
+        "travel accessories,fitness accessories",
+    ).split(",")
+    if keyword.strip()
+]
+
+CELERY_TIMEZONE = "Europe/Kyiv"
+CELERY_BEAT_SCHEDULE = {
+    "daily-pipeline": {
+        "task": "ai.tasks.run_daily_pipeline",
+        "schedule": crontab(hour=PIPELINE_HOUR, minute=0),
+    },
+}
 
 # Довіряти Railway-проксі
 SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')

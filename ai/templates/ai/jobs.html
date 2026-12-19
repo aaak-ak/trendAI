@@ -23,6 +23,28 @@ Background Jobs
         {% if has_active_jobs %}The page refreshes automatically.{% endif %}
     </p>
 
+    <p>
+        🗓 Daily pipeline:
+        {% if pipeline_enabled %}
+            <strong>ON</strong> — every day at {{ pipeline_hour }}:00 (Kyiv),
+            {{ pipeline_count }} products.
+        {% else %}
+            <strong>OFF</strong> (set PIPELINE_ENABLED=true on the worker).
+        {% endif %}
+    </p>
+
+    <form method="post" action="{% url 'ai:run_pipeline_now' %}">
+        {% csrf_token %}
+        <button
+            type="submit"
+            class="btn-trend"
+            onclick="return confirm('Run the pipeline now? New products will be imported and PUBLISHED to Telegram.');">
+            ▶ Run pipeline now
+        </button>
+    </form>
+
+    <hr>
+
     {% for job in jobs %}
 
         <div style="padding:10px 0; border-bottom:1px solid rgba(255,255,255,0.1);">
@@ -43,6 +65,18 @@ Background Jobs
                     · found {{ job.result.found }}, new {{ job.result.imported }},
                     updated {{ job.result.updated }}, skipped {{ job.result.skipped|default:0 }},
                     failed {{ job.result.failed|default:0 }}
+                {% endif %}
+            {% elif job.kind == "PIPELINE" %}
+                {% if job.result %}
+                    Categories: {{ job.result.keywords|join:", " }}
+                    · candidates {{ job.result.candidates }},
+                    imported {{ job.result.imported }},
+                    published {{ job.result.published }},
+                    videos queued {{ job.result.videos_queued }},
+                    failed {{ job.result.failed }}
+                    {% for error in job.result.errors %}
+                        <br><small style="color:#f59e0b;">⚠ {{ error }}</small>
+                    {% endfor %}
                 {% endif %}
             {% elif job.product %}
                 Product #{{ job.product.pk }}: {{ job.product.title|truncatechars:60 }}
