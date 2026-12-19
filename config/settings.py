@@ -4,6 +4,8 @@ from dotenv import load_dotenv
 import dj_database_url
 from django.core.exceptions import ImproperlyConfigured
 
+from config.db_guard import check_database_safety
+
 BASE_DIR = Path(__file__).resolve().parent.parent
 
 # Завантаження .env
@@ -131,6 +133,13 @@ TEMPLATES = [
 WSGI_APPLICATION = 'config.wsgi.application'
 
 # Database
+
+# Локально (DEBUG=True) — лише локальна база, щоб випадково не змінити прод
+check_database_safety(
+    os.getenv("DATABASE_URL"),
+    debug=DEBUG,
+    allow_remote=os.getenv("ALLOW_REMOTE_DB", "False").lower() == "true",
+)
 
 DATABASES = {
     "default": dj_database_url.config(

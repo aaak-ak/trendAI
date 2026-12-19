@@ -1,0 +1,28 @@
+# Локальна база даних для розробки (не для проду).
+#
+#   docker compose -f docker-compose.dev.yml up -d     # запуск
+#   docker compose -f docker-compose.dev.yml down      # зупинка (дані зберігаються)
+#
+# .env:  DATABASE_URL=postgresql://trendai:trendai@localhost:5433/trendai
+# Логін/пароль лише для локальної машини — це не секрет.
+
+services:
+  db:
+    image: postgres:15
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: trendai
+      POSTGRES_USER: trendai
+      POSTGRES_PASSWORD: trendai
+    ports:
+      - "127.0.0.1:5433:5432"
+    volumes:
+      - trendai_dev_db:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U trendai -d trendai"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  trendai_dev_db:
