@@ -115,6 +115,30 @@ def test_bundle_hashtags_as_string(ai):
     assert generate_content_bundle("x")["hashtags"] == ["#a", "#b", "#c"]
 
 
+def test_bundle_drops_other_marketplace_hashtags(ai):
+    data = dict(
+        VALID_RESPONSE,
+        hashtags=["#gadgets", "#AmazonFinds", "#temufinds", "#aliexpress"],
+    )
+    ai.beta.messages.create.return_value = claude_reply(json.dumps(data))
+
+    assert generate_content_bundle("x")["hashtags"] == [
+        "#gadgets",
+        "#aliexpress",
+    ]
+
+
+@pytest.mark.parametrize("title", ["MagSafe Holder", "Some Gadget"])
+def test_template_hashtags_have_no_amazon(title):
+    with mock.patch.object(
+        services, "ask_gpt", side_effect=RuntimeError("no AI")
+    ):
+        tags = services.generate_hashtags(title)
+
+    assert tags
+    assert all("amazon" not in tag.lower() for tag in tags)
+
+
 @pytest.mark.parametrize("setup", [
     "api_error",
     "refusal",

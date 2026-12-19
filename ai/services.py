@@ -186,15 +186,18 @@ def generate_hashtags(title: str):
     try:
 
         prompt = f"""
-        Generate 10 hashtags for:
+        Generate 10 TikTok hashtags for:
         {title}
+
+        The product is sold on AliExpress: never mention Amazon,
+        Temu, Shein, eBay or other marketplaces.
 
         Return only hashtags.
         """
 
         result = ask_gpt(prompt)
 
-        return result.split()
+        return _normalize_hashtags(result)
 
     except Exception:
 
@@ -223,7 +226,7 @@ def generate_hashtags(title: str):
                 "#gadgets",
                 "#viral",
                 "#musthave",
-                "#amazonfinds",
+                "#aliexpressfinds",
                 "#shopping",
                 "#aliexpress"
             ]
@@ -249,7 +252,7 @@ def generate_hashtags(title: str):
             "#gadgets",
             "#shopping",
             "#aliexpress",
-            "#amazonfinds",
+            "#aliexpressfinds",
             "#tiktokmademebuyit",
             "#deals",
             "#musthave",
@@ -444,8 +447,15 @@ def generate_scripts(title: str, count: int = 3):
 
 
 
+# Товари з AliExpress — хештеги інших маркетплейсів вводять в оману
+FORBIDDEN_HASHTAG_WORDS = ("amazon", "temu", "shein", "ebay")
+
+
 def _normalize_hashtags(value):
-    """Приводить хештеги до списку рядків, що починаються з '#'."""
+    """
+    Приводить хештеги до списку рядків, що починаються з '#'.
+    Прибирає хештеги інших маркетплейсів (#amazonfinds тощо).
+    """
     if isinstance(value, str):
         value = value.replace(",", " ").split()
 
@@ -454,6 +464,8 @@ def _normalize_hashtags(value):
     for tag in value:
         tag = str(tag).strip()
         if not tag:
+            continue
+        if any(word in tag.lower() for word in FORBIDDEN_HASHTAG_WORDS):
             continue
         hashtags.append(tag if tag.startswith("#") else f"#{tag}")
 
@@ -511,7 +523,7 @@ def generate_content_bundle(title: str) -> dict:
     Write:
     - "description": short affiliate product description, 2-3 persuasive sentences highlighting benefits
     - "hook": one viral TikTok hook, one sentence
-    - "hashtags": 10 hashtags, each starting with #
+    - "hashtags": 10 TikTok hashtags, each starting with #. The product is sold on AliExpress: never mention Amazon, Temu, Shein, eBay or other marketplaces
     - "tiktok_script": one short TikTok marketing script, 5-8 short lines separated by newlines
     """
 
@@ -641,6 +653,8 @@ def create_video_from_image(image_path, product_id, title):
 
     command = [
         "ffmpeg",
+        "-hide_banner",
+        "-loglevel", "error",
         "-y",
         "-loop", "1",
         "-i", str(image_path),
@@ -821,6 +835,8 @@ def create_video_from_gallery(product):
 
     command = [
         "ffmpeg",
+        "-hide_banner",
+        "-loglevel", "error",
         "-y",
         "-f", "concat",
         "-safe", "0",
