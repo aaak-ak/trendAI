@@ -1,18 +1,85 @@
+"""
+Фонові задачі: імпорт товарів і генерація відео.
+
+Кожна задача працює із записом Job: QUEUED → RUNNING → DONE / FAILED.
+Будь-яка помилка лише позначає Job як FAILED і не зупиняє worker.
+Автоматичних повторів немає — щоб не платити двічі за запити до AI.
+"""
 from celery import shared_task
-from ai.services import generate_hooks, generate_captions, generate_scripts
-from ai.models import Content
-from product_engine.models import Product
+from django.utils import timezone
+
+from ai.models import Job
+
+CONFIG_ERROR_MESSAGE = (
+    "AliExpress is not configured: "
+    "set ALIEXPRESS_TRACKING_ID in environment variables."
+)
+
+
+class JobError(Exception):
+    """Помилка з текстом, який можна показати користувачу."""
+
+
+def _run_job(job_id, work):
+    job = Job.objects.filter(pk=job_id).first()
+
+    # Задачу вже виконано або видалено (напр. повторна доставка з черги)
+    if job is None or job.status != Job.STATUS_QUEUED:
+        return
+
+    job.status = Job.STATUS_RUNNING
+    job.started_at = timezone.now()
+    job.save(update_fields=["status", "started_at"])
+
+    try:
+        result = work(job)
+
+    except Exception as e:
+        job.status = Job.STATUS_FAILED
+        job.error = (
+            str(e) if isinstance(e, JobError)
+            else f"{type(e).__name__}: {e}"
+        )[:2000]
+
+        print(f"JOB {job.pk} FAILED ({job.kind}): {job.error}")
+
+    else:
+        job.status = Job.STATUS_DONE
+        job.result = result
+
+    job.finished_at = timezone.now()
+    job.save(update_fields=["status", "result", "error", "finished_at"])
+
+
+def _import(job):
+    from ai import aliexpress_service
+
+    try:
+        return aliexpress_service.import_products(job.params["keyword"])
+
+    except aliexpress_service.AliExpressConfigError as e:
+        raise JobError(CONFIG_ERROR_MESSAGE) from e
+
+
+def _video(job):
+    from ai import aliexpress_service, services
+
+    video = services.generate_and_save_video(job.product)
+
+    # Є відео для TikTok — створюємо й посилання з tracking ID TikTok
+    tiktok_link = aliexpress_service.ensure_tiktok_link(job.product)
+
+    return {
+        "video_id": video.pk if video else None,
+        "tiktok_link": bool(tiktok_link),
+    }
+
 
 @shared_task
-def generate_ai_content(product_id):
-    product = Product.objects.get(id=product_id)
-    hooks = generate_hooks(product.title)
-    captions = generate_captions(product.title)
-    scripts = generate_scripts(product.title)
+def run_import_job(job_id):
+    _run_job(job_id, _import)
 
-    Content.objects.create(
-        product=product,
-        hook="\n".join(hooks),
-        caption="\n".join(captions),
-        script="\n".join(scripts)
-    )
+
+@shared_task
+def run_video_job(job_id):
+    _run_job(job_id, _video)

@@ -1,0 +1,66 @@
+{% extends "product_engine/base.html" %}
+
+{% block title %}
+Background Jobs
+{% endblock %}
+
+{% block extra_head %}
+{% if has_active_jobs %}
+    <meta http-equiv="refresh" content="5">
+{% endif %}
+{% endblock %}
+
+{% block content %}
+
+<div class="card-ai">
+
+    <h1>
+        ⚙️ Background Jobs
+    </h1>
+
+    <p class="text-secondary">
+        Imports and video generation run in the background.
+        {% if has_active_jobs %}The page refreshes automatically.{% endif %}
+    </p>
+
+    {% for job in jobs %}
+
+        <div style="padding:10px 0; border-bottom:1px solid rgba(255,255,255,0.1);">
+
+            {% if job.status == "DONE" %}✅
+            {% elif job.status == "FAILED" %}❌
+            {% else %}⏳{% endif %}
+
+            <strong>#{{ job.pk }} {{ job.get_kind_display }}</strong>
+            · {{ job.get_status_display }}
+            · {{ job.created_at|date:"d.m H:i" }}
+
+            <br>
+
+            {% if job.kind == "IMPORT" %}
+                Keyword: “{{ job.params.keyword }}”
+                {% if job.result %}
+                    · found {{ job.result.found }}, new {{ job.result.imported }},
+                    updated {{ job.result.updated }}, skipped {{ job.result.skipped|default:0 }},
+                    failed {{ job.result.failed|default:0 }}
+                {% endif %}
+            {% elif job.product %}
+                Product #{{ job.product.pk }}: {{ job.product.title|truncatechars:60 }}
+            {% endif %}
+
+            {% if job.error %}
+                <br>
+                <span style="color:#ef4444;">⚠️ {{ job.error }}</span>
+            {% endif %}
+
+        </div>
+
+    {% empty %}
+
+        <p>No jobs yet.</p>
+
+    {% endfor %}
+
+</div>
+
+{% endblock %}

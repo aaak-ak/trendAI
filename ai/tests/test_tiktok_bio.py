@@ -224,8 +224,10 @@ def test_tiktok_page_search_non_numeric(client, with_video):
 
 # ---------- Generate Video створює посилання TikTok ----------
 
-@mock.patch.object(aliexpress_service, "ensure_tiktok_link")
-@mock.patch("ai.views.generate_and_save_video")
+@mock.patch.object(
+    aliexpress_service, "ensure_tiktok_link", return_value=TIKTOK_LINK
+)
+@mock.patch("ai.services.generate_and_save_video", return_value=None)
 def test_generate_video_creates_tiktok_link(generate, ensure, client, product):
     user = User.objects.create_user(username="editor", password="pass-12345")
     client.force_login(user)

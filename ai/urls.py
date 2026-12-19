@@ -12,6 +12,7 @@ from ai.views import (
     mark_winner,
     bulk_publish,
     generate_video,
+    job_list,
 )
 
 app_name = "ai"
@@ -83,6 +84,12 @@ urlpatterns = [
         "video/generate/<int:product_id>/",
         generate_video,
         name="generate_video",
+    ),
+
+    path(
+        "jobs/",
+        job_list,
+        name="job_list",
     ),
 
 ]

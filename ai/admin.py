@@ -1,5 +1,15 @@
 from django.contrib import admin
-from ai.models import Content
+from ai.models import Content, Job
+
+
+@admin.register(Job)
+class JobAdmin(admin.ModelAdmin):
+    list_display = ("id", "kind", "status", "product", "created_by", "created_at", "finished_at")
+    list_filter = ("kind", "status")
+    search_fields = ("error",)
+    raw_id_fields = ("product",)
+    readonly_fields = ("created_at", "started_at", "finished_at")
+
 
 @admin.register(Content)
 class AIContentAdmin(admin.ModelAdmin):

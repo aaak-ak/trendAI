@@ -16,6 +16,14 @@ Content Hub
         Copy and publish AI content
     </p>
 
+    {% if has_active_videos %}
+    <p>
+        ⏳ Videos are being generated in the background —
+        <a href="{% url 'ai:job_list' %}">check status</a>
+        and reload this page when they are done.
+    </p>
+    {% endif %}
+
 </div>
 
 <div class="row">
@@ -313,7 +321,20 @@ Content Hub
 
         {% endif %}
 
-                <!-- Generate Video -->
+                <!-- Generate Video (у фоні; поки задача активна — лише статус) -->
+        {% if content.video_in_progress %}
+
+        <a
+            href="{% url 'ai:job_list' %}"
+            class="btn-trend mt-2"
+            style="display:inline-block; text-decoration:none;">
+
+            ⏳ Video in progress…
+
+        </a>
+
+        {% else %}
+
         <form
             method="post"
             action="{% url 'ai:generate_video' content.product.id %}">
@@ -330,6 +351,8 @@ Content Hub
             </button>
 
         </form>
+
+        {% endif %}
 
                 <!-- View latest ready video -->
         {% if content.latest_video %}

@@ -50,6 +50,19 @@ ALIEXPRESS_TIKTOK_TRACKING_ID = os.getenv(
 # Модель для генерації контенту; напр. claude-haiku-5-5 — дешевше.
 AI_MODEL = os.getenv("AI_MODEL", "claude-opus-5-5")
 
+# Фонові задачі (Celery). Брокер — Redis з REDIS_URL.
+# Без REDIS_URL задачі виконуються одразу, у тому ж запиті (як раніше),
+# тож сайт працює і без Redis/worker.
+REDIS_URL = os.getenv("REDIS_URL", "")
+CELERY_BROKER_URL = REDIS_URL or "memory://"
+CELERY_TASK_ALWAYS_EAGER = not REDIS_URL
+CELERY_TASK_ACKS_LATE = True
+CELERY_WORKER_PREFETCH_MULTIPLIER = 1
+CELERY_TASK_SOFT_TIME_LIMIT = 14 * 60
+CELERY_TASK_TIME_LIMIT = 15 * 60
+CELERY_BROKER_CONNECTION_RETRY_ON_STARTUP = True
+CELERY_TASK_IGNORE_RESULT = True
+
 # Довіряти Railway-проксі
 SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
 

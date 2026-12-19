@@ -83,7 +83,7 @@ def test_generate_uses_single_bundle_call(bundle, logged_client, product):
 })
 def test_import_page_shows_skipped_and_failed(_, logged_client):
     response = logged_client.post(
-        "/ai/import-products/run/", {"keyword": "watch"}
+        "/ai/import-products/run/", {"keyword": "watch"}, follow=True
     )
 
     assert response.status_code == 200
@@ -98,7 +98,7 @@ def test_import_page_shows_skipped_and_failed(_, logged_client):
 )
 def test_import_page_config_error_is_shown_not_500(_, logged_client):
     response = logged_client.post(
-        "/ai/import-products/run/", {"keyword": "watch"}
+        "/ai/import-products/run/", {"keyword": "watch"}, follow=True
     )
 
     assert response.status_code == 200

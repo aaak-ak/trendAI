@@ -11,13 +11,13 @@ from django.contrib.auth.decorators import login_required
 
 from rest_framework import viewsets
 
-from ai.models import Content, Video
+from ai.jobs import enqueue_import, enqueue_video
+from ai.models import Content, Job, Video
 from ai.serializers import ContentSerializer
 
 from .services import (
     generate_content_bundle,
     generate_telegram_post,
-    generate_and_save_video,
 )
 
 from product_engine.models import Product
@@ -129,56 +129,35 @@ def index(request):
 @login_required
 def import_products_page(request):
 
+    jobs = list(
+        Job.objects.filter(kind=Job.KIND_IMPORT)[:10]
+    )
+
     return render(
         request,
-        "ai/import_products.html"
+        "ai/import_products.html",
+        {
+            "jobs": jobs,
+            "latest_job": jobs[0] if jobs else None,
+            "has_active_jobs": any(job.is_active for job in jobs),
+        }
     )
 
 @login_required
 @require_POST
 def import_products_submit(request):
 
-    from ai.aliexpress_service import (
-        AliExpressConfigError,
-        import_products,
-    )
-
     keyword = request.POST.get(
         "keyword",
         ""
     ).strip()
 
-    result = None
-
-    error = None
-
     if keyword:
+        # Імпорт іде у фоні; статус — на сторінці імпорту
+        enqueue_import(keyword, request.user)
 
-        try:
-
-            result = import_products(
-                keyword
-            )
-
-            print("IMPORT RESULT:", result)
-
-        except AliExpressConfigError as e:
-
-            print("IMPORT CONFIG ERROR:", e)
-
-            error = (
-                "AliExpress is not configured: "
-                "set ALIEXPRESS_TRACKING_ID in environment variables."
-            )
-
-    return render(
-        request,
-        "ai/import_products.html",
-        {
-            "result": result,
-            "keyword": keyword,
-            "error": error,
-        }
+    return redirect(
+        "ai:import_products"
     )
 
 @login_required
@@ -190,15 +169,28 @@ def generate_video(request, product_id):
         id=product_id
     )
 
-    generate_and_save_video(product)
-
-    # Є відео для TikTok — створюємо й посилання з tracking ID TikTok
-    from ai.aliexpress_service import ensure_tiktok_link
-
-    ensure_tiktok_link(product)
+    # Відео + посилання TikTok генеруються у фоні (ai/tasks.py).
+    # Повторний клік, поки задача активна, нічого не створює.
+    enqueue_video(product, request.user)
 
     return redirect(
         "ai:content_hub"
+    )
+
+@login_required
+def job_list(request):
+
+    jobs = list(
+        Job.objects.select_related("product")[:30]
+    )
+
+    return render(
+        request,
+        "ai/jobs.html",
+        {
+            "jobs": jobs,
+            "has_active_jobs": any(job.is_active for job in jobs),
+        }
     )
 
 @login_required
@@ -370,10 +362,22 @@ def content_hub(request):
             latest_videos[video.product_id] = video
 
     # Attach video to content
+    # Товари, для яких відео зараз генерується у фоні
+    video_in_progress = set(
+        Job.active().filter(
+            kind=Job.KIND_VIDEO,
+            product_id__in=product_ids,
+        ).values_list("product_id", flat=True)
+    )
+
     for content in contents:
 
         content.latest_video = latest_videos.get(
             content.product_id
+        )
+
+        content.video_in_progress = (
+            content.product_id in video_in_progress
         )
 
     # Workflow statistics
@@ -404,6 +408,7 @@ def content_hub(request):
             "published_count": published_count,
             "winner_count": winner_count,
             "workflow_filter": workflow_filter,
+            "has_active_videos": bool(video_in_progress),
         }
     )
 

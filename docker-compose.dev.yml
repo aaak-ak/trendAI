@@ -24,5 +24,15 @@ services:
       timeout: 3s
       retries: 10
 
+  # Черга фонових задач. Використовується, лише якщо в .env задано
+  # REDIS_URL=redis://localhost:6380/0 і запущено worker:
+  #   celery -A config worker -l info
+  # Без REDIS_URL задачі виконуються одразу, як раніше.
+  redis:
+    image: redis:7
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:6380:6379"
+
 volumes:
   trendai_dev_db:
