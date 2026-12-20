@@ -119,28 +119,9 @@ def mark_published(request, pk):
         pk=pk
     )
 
-    content = Content.objects.filter(
-        product=product
-    ).order_by("-created_at").first()
+    from ai.telegram import build_product_message
 
-    if content and content.telegram_post:
-        message = f"""
-        {content.telegram_post}
-
-        {product.affiliate_link}
-        """
-    else:
-            message = f"""
-        🔥 Trending Product
-
-        {product.title}
-
-        ✅ Check it out below 👇
-
-        {product.affiliate_link}
-        """
-
-    send_to_telegram(message)
+    send_to_telegram(build_product_message(product))
 
     product.workflow_status = "PUBLISHED"
 
@@ -247,19 +228,11 @@ def tiktok_bio(request):
 
 
 def send_to_telegram(message):
-    token = os.getenv("TELEGRAM_BOT_TOKEN")
-    chat_id = os.getenv("TELEGRAM_CHAT_ID")
+    """HTML-пост у канал; помилка пишеться в лог і не ламає сторінку."""
+    from ai.telegram import TelegramError, send_message
 
-    url = f"https://api.telegram.org/bot{token}/sendMessage"
+    try:
+        send_message(message)
 
-    response = requests.post(
-        url,
-        data={
-            "chat_id": chat_id,
-            "text": message,
-        },
-        timeout=10,
-    )
-
-    print("TELEGRAM STATUS:", response.status_code)
-    print("TELEGRAM RESPONSE:", response.text)
+    except (TelegramError, requests.RequestException) as e:
+        print("TELEGRAM ERROR:", e)

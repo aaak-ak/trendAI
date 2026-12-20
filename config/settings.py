@@ -95,6 +95,10 @@ PIPELINE_KEYWORDS = [
     if keyword.strip()
 ]
 
+# Особисті сповіщення власнику (готові відео, підсумки, помилки).
+# ID свого чату — у @userinfobot; спершу натисніть Start у своєму боті.
+TELEGRAM_ADMIN_CHAT_ID = os.getenv("TELEGRAM_ADMIN_CHAT_ID", "")
+
 CELERY_TIMEZONE = "Europe/Kyiv"
 CELERY_BEAT_SCHEDULE = {
     "daily-pipeline": {

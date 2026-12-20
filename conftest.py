@@ -23,3 +23,14 @@ def _celery_eager():
     yield
 
     celery_app.conf.task_always_eager, celery_app.conf.broker_url = previous
+
+
+@pytest.fixture(autouse=True)
+def _no_real_telegram(settings, monkeypatch):
+    """
+    Тести ніколи не пишуть у справжній Telegram, навіть якщо
+    в локальному .env є токен і чати.
+    """
+    settings.TELEGRAM_ADMIN_CHAT_ID = ""
+    monkeypatch.delenv("TELEGRAM_BOT_TOKEN", raising=False)
+    monkeypatch.delenv("TELEGRAM_CHAT_ID", raising=False)

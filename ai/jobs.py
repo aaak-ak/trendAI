@@ -36,6 +36,10 @@ def _dispatch(task, job):
 
         print(f"JOB {job.pk} NOT QUEUED: {job.error}")
 
+        from ai.notifications import notify_job_finished
+
+        notify_job_finished(job)
+
 
 def _user_or_none(user):
     return user if user is not None and user.is_authenticated else None

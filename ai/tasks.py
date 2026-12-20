@@ -50,6 +50,11 @@ def _run_job(job_id, work):
     job.finished_at = timezone.now()
     job.save(update_fields=["status", "result", "error", "finished_at"])
 
+    # Особисте сповіщення в Telegram (помилки сповіщення не ламають задачу)
+    from ai.notifications import notify_job_finished
+
+    notify_job_finished(job)
+
 
 def _import(job):
     from ai import aliexpress_service

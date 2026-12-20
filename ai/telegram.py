@@ -1,59 +1,81 @@
 """
-Публікація товару в Telegram-канал (для автоконвеєра).
+Telegram: пости в канал і особисті сповіщення власнику.
 
-Текст такий самий, як у кнопки Publish у Content Hub:
-пост від AI + партнерське посилання з Tracking ID Telegram.
-На відміну від кнопки, помилки тут не мовчать: без токена
-чи при відповіді Telegram з помилкою кидається TelegramError.
+- Канал (TELEGRAM_CHAT_ID): пост від AI + коротке посилання-текст
+  «🛒 Buy on AliExpress» (довге партнерське посилання сховане за ним).
+- Особисто (TELEGRAM_ADMIN_CHAT_ID): готові відео з TikTok-підписом,
+  підсумки конвеєра й помилки задач — див. ai/notifications.py.
+
+Помилки не мовчать: без токена чи при відповіді Telegram з помилкою
+кидається TelegramError (виклики з views/notifications її перехоплюють).
 """
+import html
 import os
 
 import requests
+from django.conf import settings
 
 from ai.models import Content
+
+# Ліміт підпису до відео в Telegram
+CAPTION_LIMIT = 1024
 
 
 class TelegramError(Exception):
     """Telegram не налаштовано або він відхилив повідомлення."""
 
 
+def _post(method, data):
+    token = os.getenv("TELEGRAM_BOT_TOKEN")
+
+    if not token:
+        raise TelegramError("TELEGRAM_BOT_TOKEN is not set")
+
+    response = requests.post(
+        f"https://api.telegram.org/bot{token}/{method}",
+        data=data,
+        timeout=30,
+    )
+
+    if response.status_code != 200:
+        # Текст відповіді Telegram не містить токена
+        raise TelegramError(
+            f"Telegram {method} HTTP {response.status_code}: "
+            f"{response.text[:300]}"
+        )
+
+
+# ---------- Канал ----------
+
 def build_product_message(product):
+    """HTML-пост для каналу: текст від AI + посилання-кнопка."""
     content = (
         Content.objects.filter(product=product)
         .order_by("-created_at", "-id")
         .first()
     )
 
-    if content and content.telegram_post:
-        return f"{content.telegram_post}\n\n🔗 {product.affiliate_link}"
+    if content and content.telegram_post and content.telegram_post.strip():
+        text = html.escape(content.telegram_post.strip())
+    else:
+        text = f"🔥 Trending Product\n\n{html.escape(product.title)}"
 
-    return (
-        f"🔥 Trending Product\n\n"
-        f"{product.title}\n\n"
-        f"🔗 {product.affiliate_link}"
-    )
+    link = html.escape(product.affiliate_link or "", quote=True)
+
+    return f'{text}\n\n🛒 <a href="{link}">Buy on AliExpress</a>'
 
 
-def send_message(text):
-    token = os.getenv("TELEGRAM_BOT_TOKEN")
-    chat_id = os.getenv("TELEGRAM_CHAT_ID")
+def send_message(text, chat_id=None):
+    chat_id = chat_id or os.getenv("TELEGRAM_CHAT_ID")
 
-    if not token or not chat_id:
-        raise TelegramError(
-            "TELEGRAM_BOT_TOKEN / TELEGRAM_CHAT_ID are not set"
-        )
+    if not chat_id:
+        raise TelegramError("TELEGRAM_CHAT_ID is not set")
 
-    response = requests.post(
-        f"https://api.telegram.org/bot{token}/sendMessage",
-        data={"chat_id": chat_id, "text": text},
-        timeout=10,
-    )
-
-    if response.status_code != 200:
-        # Текст відповіді Telegram не містить токена
-        raise TelegramError(
-            f"Telegram HTTP {response.status_code}: {response.text[:300]}"
-        )
+    _post("sendMessage", {
+        "chat_id": chat_id,
+        "text": text,
+        "parse_mode": "HTML",
+    })
 
 
 def publish_product(product):
@@ -61,3 +83,46 @@ def publish_product(product):
 
     product.workflow_status = "PUBLISHED"
     product.save(update_fields=["workflow_status"])
+
+
+# ---------- Особисті сповіщення ----------
+
+def admin_chat_id():
+    return getattr(settings, "TELEGRAM_ADMIN_CHAT_ID", "") or ""
+
+
+def send_admin_message(text):
+    """HTML-повідомлення власнику. False, якщо чат не налаштовано."""
+    chat_id = admin_chat_id()
+
+    if not chat_id:
+        return False
+
+    send_message(text, chat_id=chat_id)
+
+    return True
+
+
+def send_admin_video(video_url, caption):
+    """
+    Відео власнику з підписом без форматування (зручно копіювати в TikTok).
+    Довгий підпис іде окремим повідомленням. False, якщо чат не налаштовано.
+    """
+    chat_id = admin_chat_id()
+
+    if not chat_id:
+        return False
+
+    caption = caption or ""
+    fits = len(caption) <= CAPTION_LIMIT
+
+    _post("sendVideo", {
+        "chat_id": chat_id,
+        "video": video_url,
+        "caption": caption if fits else "",
+    })
+
+    if not fits:
+        _post("sendMessage", {"chat_id": chat_id, "text": caption})
+
+    return True

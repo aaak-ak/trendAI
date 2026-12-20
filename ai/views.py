@@ -26,19 +26,14 @@ from product_engine.models import Product
 
 
 def send_to_telegram(message):
-    token = os.getenv("TELEGRAM_BOT_TOKEN")
-    chat_id = os.getenv("TELEGRAM_CHAT_ID")
+    """HTML-пост у канал; помилка пишеться в лог і не ламає сторінку."""
+    from ai.telegram import TelegramError, send_message
 
-    url = f"https://api.telegram.org/bot{token}/sendMessage"
+    try:
+        send_message(message)
 
-    requests.post(
-        url,
-        data={
-            "chat_id": chat_id,
-            "text": message,
-        },
-        timeout=10,
-    )
+    except (TelegramError, requests.RequestException) as e:
+        print("TELEGRAM ERROR:", e)
 
 # --- Django views для HTML ---
 @login_required
@@ -217,27 +212,9 @@ def publish_content(request, product_id):
         id=product_id
     )
 
-    content = Content.objects.filter(
-        product=product
-    ).first()
+    from ai.telegram import build_product_message
 
-    if content and content.telegram_post:
-
-        message = f"""{content.telegram_post}
-
-    🔗 {product.affiliate_link}
-    """
-
-    else:
-
-        message = f"""🔥 Trending Product
-
-    {product.title}
-
-    🔗 {product.affiliate_link}
-    """
-
-    send_to_telegram(message)
+    send_to_telegram(build_product_message(product))
 
     product.workflow_status = "PUBLISHED"
 
@@ -260,34 +237,13 @@ def bulk_publish(request):
         workflow_status="READY",
     )
 
+    from ai.telegram import build_product_message
+
     for product in products:
 
-        content = Content.objects.filter(
-            product=product
-        ).order_by("-created_at").first()
-
-        if content and content.telegram_post:
-
-            message = f"""
-                {content.telegram_post}
-
-                🔗 {product.affiliate_link}
-                """
-
-        else:
-
-             message = f"""
-                🔥 Trending Product
-
-                {product.title}
-
-                🔗 {product.affiliate_link}
-                """
         print("PUBLISHING:", product.id, product.title)
 
-        print(message)
-
-        send_to_telegram(message)
+        send_to_telegram(build_product_message(product))
 
         print("SENT:", product.id)
 
