@@ -5,6 +5,10 @@ from django.contrib.auth.models import User
 class Product(models.Model):
     title = models.CharField(max_length=255)
     price = models.DecimalField(max_digits=10, decimal_places=2)
+    # Ціна до знижки (AliExpress original_price) — для «-50%» у відео
+    original_price = models.DecimalField(
+        max_digits=10, decimal_places=2, blank=True, null=True
+    )
     description = models.TextField(blank=True)
     scoring_result = models.FloatField(null=True, blank=True)
 

@@ -3,7 +3,7 @@
 - підпис для TikTok із номером товару;
 - посилання Cloudinary на пряме завантаження;
 - Content Hub: форма «Publish Selected» не обгортає картки;
-- у відео додається напис «Product #ID - link in bio».
+- відео створює Video Factory (деталі — test_video_factory.py).
 
 Реальних запитів (Cloudinary, FFmpeg, завантаження фото) немає.
 """
@@ -14,7 +14,7 @@ from django.contrib.auth.models import User
 
 from ai import services
 from ai.models import Content, cloudinary_download_url
-from product_engine.models import Product, ProductImage
+from product_engine.models import Product
 
 
 @pytest.fixture(autouse=True)
@@ -53,7 +53,7 @@ def test_tiktok_caption_has_hook_number_and_hashtags(content):
 
     assert caption == (
         "Your wrist will thank you.\n\n"
-        f"🛒 Product #{content.product_id} — link in bio\n\n"
+        f"🛒 Product #{content.product_id} — link in profile\n\n"
         "#watch #gadgets"
     )
 
@@ -62,7 +62,7 @@ def test_tiktok_caption_without_hook_and_hashtags(product):
     content = Content(product=product, hook="", hashtags=None)
 
     assert content.tiktok_caption == (
-        f"🛒 Product #{product.id} — link in bio"
+        f"🛒 Product #{product.id} — link in profile"
     )
 
 
@@ -100,31 +100,17 @@ def test_content_hub_bulk_form_does_not_wrap_cards(client, content):
     # Форма «Publish Selected» закривається до першої картки
     assert html.index("</form>") < html.index("Publish this product")
 
-    assert f"Product #{content.product_id} — link in bio" in html
+    assert f"Product #{content.product_id} — link in profile" in html
     assert "Copy Caption" in html
 
 
-# ---------- Напис у відео ----------
+# ---------- Відео ----------
 
-def test_video_has_product_number_overlay(product, content, tmp_path, monkeypatch):
-    monkeypatch.chdir(tmp_path)  # файли відео створюються у тимчасовій папці
+def test_create_video_uses_video_factory(product):
+    # Деталі відео — у test_video_factory.py
+    with mock.patch(
+        "ai.video_factory.render_product_video", return_value="out.mp4"
+    ) as render:
+        assert services.create_video_from_gallery(product) == "out.mp4"
 
-    ProductImage.objects.create(
-        product=product,
-        image_url="https://img.example.com/1.jpg",
-        order=0,
-    )
-
-    fake_response = mock.Mock(content=b"jpg-bytes")
-    fake_response.raise_for_status.return_value = None
-
-    with mock.patch.object(
-        services.requests, "get", return_value=fake_response
-    ), mock.patch.object(services.subprocess, "run") as run:
-        services.create_video_from_gallery(product)
-
-    command = run.call_args[0][0]
-    video_filter = command[command.index("-vf") + 1]
-
-    assert f"Product #{product.id} - link in bio" in video_filter
-    assert "y=h-260" in video_filter
+    render.assert_called_once_with(product)

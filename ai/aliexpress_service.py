@@ -2,6 +2,7 @@ import os
 import re
 import json
 import time
+from decimal import Decimal, InvalidOperation
 
 from django.conf import settings
 from django.db import transaction
@@ -131,6 +132,8 @@ def generate_initial_content(product):
             tiktok_script=bundle["tiktok_script"],
             telegram_post=telegram_post,
             hashtags=" ".join(bundle["hashtags"]),
+            video_hook=bundle.get("video_hook") or "",
+            video_benefits="\n".join(bundle.get("video_benefits") or []),
         )
 
     except Exception as e:
@@ -224,16 +227,37 @@ def import_products(keyword, limit=10):
     }
 
 
+def _original_price(item):
+    """
+    Ціна до знижки як Decimal; None, якщо її немає
+    або вона не більша за поточну (знижки немає).
+    """
+    try:
+        original = Decimal(str(item.get("original_price")))
+        price = Decimal(str(item.get("price")))
+
+    except (InvalidOperation, TypeError, ValueError):
+        return None
+
+    if not original.is_finite() or original <= price:
+        return None
+
+    return original.quantize(Decimal("0.01"))
+
+
 def import_single_product(item, affiliate_link):
     """
     Створює або оновлює один товар.
     Повертає True, якщо товар новий.
     """
+    original_price = _original_price(item)
+
     product, created = Product.objects.get_or_create(
         aliexpress_id=str(item["product_id"]),
         defaults={
             "title": item["title"],
             "price": item["price"],
+            "original_price": original_price,
             "description": item["title"],
             "platform": "AliExpress",
             "affiliate_link": affiliate_link,
@@ -250,6 +274,7 @@ def import_single_product(item, affiliate_link):
 
         product.image_url = item["image"]
         product.commission_rate = item["commission_rate"]
+        product.original_price = original_price
         # Старі товари отримують партнерське посилання
         product.affiliate_link = affiliate_link
 

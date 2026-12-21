@@ -1,6 +1,7 @@
 import os
 import json
 import random
+import re
 import requests
 import textwrap
 import subprocess
@@ -505,10 +506,104 @@ CONTENT_BUNDLE_SCHEMA = {
             "items": {"type": "string"},
         },
         "tiktok_script": {"type": "string"},
+        "video_hook": {"type": "string"},
+        "video_benefits": {
+            "type": "array",
+            "items": {"type": "string"},
+        },
     },
-    "required": ["description", "hook", "hashtags", "tiktok_script"],
+    "required": [
+        "description", "hook", "hashtags", "tiktok_script",
+        "video_hook", "video_benefits",
+    ],
     "additionalProperties": False,
 }
+
+VIDEO_TEXTS_SCHEMA = {
+    "type": "object",
+    "properties": {
+        "video_hook": {"type": "string"},
+        "video_benefits": {
+            "type": "array",
+            "items": {"type": "string"},
+        },
+    },
+    "required": ["video_hook", "video_benefits"],
+    "additionalProperties": False,
+}
+
+VIDEO_TEXTS_INSTRUCTIONS = """
+    - "video_hook": on-screen hook for a vertical short video ad, max 6 words,
+      curiosity or a problem the product solves, no emoji, no hashtags, no quotes
+    - "video_benefits": exactly 3 concrete benefits shown on screen,
+      max 4 words each, no emoji
+"""
+
+VIDEO_HOOK_MAX_CHARS = 60
+VIDEO_BENEFIT_MAX_CHARS = 32
+
+# Символи, яких немає у шрифтах відео (емодзі, службові символи Unicode)
+_NOT_RENDERABLE = re.compile(r"[^\w\s\-.,!?'%$&+/:()]", re.UNICODE)
+
+
+def clean_video_text(text, max_chars):
+    """Текст для відео: без емодзі й лапок, одним рядком, обмеженої довжини."""
+    text = _NOT_RENDERABLE.sub("", str(text or ""))
+    text = " ".join(text.split()).strip(" -.,:")
+
+    if len(text) > max_chars:
+        text = text[:max_chars].rsplit(" ", 1)[0]
+
+    return text
+
+
+def _video_texts_from(data):
+    hook = clean_video_text(data.get("video_hook"), VIDEO_HOOK_MAX_CHARS)
+
+    benefits = [
+        clean_video_text(benefit, VIDEO_BENEFIT_MAX_CHARS)
+        for benefit in (data.get("video_benefits") or [])
+    ]
+
+    return hook, [benefit for benefit in benefits if benefit][:3]
+
+
+def generate_video_texts(title: str):
+    """
+    Короткі тексти для відео одним запитом до Claude.
+    Повертає (hook, [benefits]); при помилці — ("", []).
+    """
+    prompt = f"""
+    You write on-screen text for short vertical product video ads
+    (TikTok, Instagram Reels, YouTube Shorts). English.
+
+    Product:
+    {title}
+
+    Write:
+    {VIDEO_TEXTS_INSTRUCTIONS}
+    """
+
+    try:
+        response = _create_message(
+            max_tokens=4000,
+            output_config={
+                "effort": "low",
+                "format": {
+                    "type": "json_schema",
+                    "schema": VIDEO_TEXTS_SCHEMA,
+                },
+            },
+            messages=[{"role": "user", "content": prompt}],
+        )
+
+        return _video_texts_from(json.loads(_response_text(response)))
+
+    except Exception as e:
+
+        print("VIDEO TEXTS FALLBACK:", type(e).__name__, e)
+
+        return "", []
 
 
 def _template_bundle(title: str) -> dict:
@@ -523,6 +618,9 @@ def _template_bundle(title: str) -> dict:
             "hook": generate_hook(title),
             "hashtags": generate_hashtags(title),
             "tiktok_script": generate_scripts(title)[0],
+            # Порожні — Video Factory згенерує їх перед рендером відео
+            "video_hook": "",
+            "video_benefits": [],
         }
     finally:
         _ai_disabled.reset(token)
@@ -548,6 +646,7 @@ def generate_content_bundle(title: str) -> dict:
     - "hook": one viral TikTok hook, one sentence
     - "hashtags": 10 TikTok hashtags, each starting with #. The product is sold on AliExpress: never mention Amazon, Temu, Shein, eBay or other marketplaces
     - "tiktok_script": one short TikTok marketing script, 5-8 short lines separated by newlines
+    {VIDEO_TEXTS_INSTRUCTIONS}
     """
 
     try:
@@ -579,6 +678,10 @@ def generate_content_bundle(title: str) -> dict:
 
         if not all(bundle.values()):
             raise ValueError("empty field in AI response")
+
+        # Тексти для відео необов'язкові: без них Video Factory
+        # згенерує їх окремо перед рендером
+        bundle["video_hook"], bundle["video_benefits"] = _video_texts_from(data)
 
         return bundle
 
@@ -708,199 +811,13 @@ def create_video_from_image(image_path, product_id, title):
     return output_video
 
 def create_video_from_gallery(product):
+    """
+    Рекламне відео товару (Video Factory, ai/video_factory.py).
+    Назва збережена: її використовують задачі, конвеєр і тести.
+    """
+    from ai.video_factory import render_product_video
 
-    media_dir = Path("media/videos")
-    media_dir.mkdir(
-        parents=True,
-        exist_ok=True
-    )
-
-    content = (
-        Content.objects
-        .filter(product=product)
-        .exclude(hook__isnull=True)
-        .exclude(hook="")
-        .order_by("-created_at", "-id")
-        .first()
-    )
-
-    if content and content.hook:
-
-        overlay_text = content.hook.split(":")[0]
-
-        overlay_text = overlay_text[:50]
-
-    else:
-        overlay_text = product.title[:50]
-
-    images = ProductImage.objects.filter(
-        product=product
-    ).order_by("order")
-
-    image_paths = []
-
-    for image in images:
-
-        image_path = (
-            media_dir /
-            f"product_{product.id}_{image.order}.jpg"
-        )
-
-        response = requests.get(
-            image.image_url,
-            timeout=30
-        )
-
-        response.raise_for_status()
-
-        with open(image_path, "wb") as f:
-            f.write(response.content)
-
-        image_paths.append(
-            image_path
-        )
-
-            # Fallback: використовуємо головне фото товару
-    if not image_paths:
-
-        if not product.image_url:
-            raise ValueError(
-                f"Product {product.id} has no images"
-            )
-
-        fallback_path = (
-            media_dir /
-            f"product_{product.id}_main.jpg"
-        )
-
-        response = requests.get(
-            product.image_url,
-            timeout=30
-        )
-
-        response.raise_for_status()
-
-        with open(fallback_path, "wb") as f:
-            f.write(response.content)
-
-        # Повторюємо головне фото для slideshow
-        image_paths = [fallback_path] * 5
-
-    list_file = (
-        media_dir /
-        f"product_{product.id}_list.txt"
-    )
-
-    with open(list_file, "w") as f:
-
-        for image_path in image_paths:
-
-            f.write(
-                f"file '{image_path.resolve()}'\n"
-            )
-
-            f.write(
-                "duration 3\n"
-            )
-
-        f.write(
-            f"file '{image_paths[-1].resolve()}'\n"
-        )
-
-    output_video = (
-        media_dir /
-        f"product_{product.id}.mp4"
-    )
-
-    overlay_text = " ".join(overlay_text.split())
-
-    lines = textwrap.wrap(
-        overlay_text,
-        width=25,
-        max_lines=2,
-        placeholder="..."
-    )
-
-    overlay_text = "\n".join(lines)
-
-    text_file = (
-        media_dir /
-        f"product_{product.id}_hook.txt"
-    )
-
-    text_file.write_text(
-        overlay_text,
-        encoding="utf-8"
-    )
-
-        # Готуємо AI Hook для відео
-    overlay_text = " ".join(overlay_text.split())
-
-    lines = textwrap.wrap(
-        overlay_text,
-        width=25,
-        max_lines=2,
-        placeholder="..."
-    )
-
-    overlay_text = "\n".join(lines)
-
-    # Зберігаємо текст в окремий файл
-    text_file = (
-        media_dir /
-        f"product_{product.id}_hook.txt"
-    )
-
-    text_file.write_text(
-        overlay_text,
-        encoding="utf-8"
-    )
-
-    command = [
-        "ffmpeg",
-        "-hide_banner",
-        "-loglevel", "error",
-        "-y",
-        "-f", "concat",
-        "-safe", "0",
-        "-i", str(list_file),
-        "-vf",
-        (
-            "scale=1080:1920:"
-            "force_original_aspect_ratio=decrease,"
-            "pad=1080:1920:(ow-iw)/2:(oh-ih)/2,"
-            f"drawtext=textfile='{text_file.resolve()}':"
-            "expansion=none:"
-            "fontcolor=white:"
-            "fontsize=52:"
-            "line_spacing=12:"
-            "box=1:"
-            "boxcolor=black@0.90:"
-            "boxborderw=20:"
-            "x=(w-text_w)/2:"
-            "y=200,"
-            # Номер товару внизу — для сторінки з посиланням у профілі
-            f"drawtext=text='Product #{product.id} - link in bio':"
-            "expansion=none:"
-            "fontcolor=white:"
-            "fontsize=44:"
-            "box=1:"
-            "boxcolor=black@0.75:"
-            "boxborderw=16:"
-            "x=(w-text_w)/2:"
-            "y=h-260"
-        ),
-        "-pix_fmt", "yuv420p",
-        str(output_video)
-    ]
-
-
-    subprocess.run(
-        command,
-        check=True
-    )
-
-    return output_video
+    return render_product_video(product)
 
 def save_video_record(product, video_path):
 

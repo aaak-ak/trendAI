@@ -19,6 +19,11 @@ class Content(models.Model):
     telegram_post = models.TextField(blank=True, null=True)             # заклик до дії (Call To Action)
     hashtags = models.TextField(blank=True, null=True)          # список хештегів
 
+    # Короткі тексти поверх відео (Video Factory): хук до ~6 слів
+    # і переваги — по одній на рядок (до 3, кожна до ~4 слів)
+    video_hook = models.TextField(blank=True, null=True)
+    video_benefits = models.TextField(blank=True, null=True)
+
     # Прив’язка до тренду (може бути пустою)
     trend = models.ForeignKey(Trend, on_delete=models.SET_NULL, null=True, blank=True)
 
@@ -44,17 +49,26 @@ class Content(models.Model):
     @property
     def tiktok_caption(self):
         """
-        Готовий підпис для TikTok: хук, номер товару (= id) і хештеги.
-        Посилання в підписі TikTok не клікаються, тому — «link in bio».
+        Готовий підпис для коротких відео (TikTok, Reels, Shorts):
+        хук, номер товару (= id) і хештеги. Посилання в підписах
+        зазвичай не клікаються, тому — «link in profile».
         Властивість, а не поле: міграція не потрібна.
         """
         parts = [
             (self.hook or "").strip(),
-            f"🛒 Product #{self.product_id} — link in bio",
+            f"🛒 Product #{self.product_id} — link in profile",
             (self.hashtags or "").strip(),
         ]
 
         return "\n\n".join(part for part in parts if part)
+
+    @property
+    def video_benefit_list(self):
+        return [
+            line.strip()
+            for line in (self.video_benefits or "").splitlines()
+            if line.strip()
+        ]
 
 
 def cloudinary_download_url(url):

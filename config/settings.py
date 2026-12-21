@@ -95,6 +95,23 @@ PIPELINE_KEYWORDS = [
     if keyword.strip()
 ]
 
+# Video Factory (ai/video_factory.py): вертикальні відео для TikTok,
+# Instagram/Facebook Reels і YouTube Shorts.
+# Ціна у відео застаріває (відео живе місяцями, ціна AliExpress — ні),
+# а «стара ціна» продавців часто завищена. Тому за замовчуванням вимкнено:
+# замість ціни — сцена «CHECK TODAY'S PRICE».
+VIDEO_SHOW_PRICE = os.getenv("VIDEO_SHOW_PRICE", "False").lower() == "true"
+# Шрифти за пріоритетом: Montserrat ExtraBold (OFL, кладеться в assets/fonts),
+# інакше DejaVu Sans Bold (є в Docker-образі)
+VIDEO_FONT_PATHS = [
+    BASE_DIR / "assets" / "fonts" / "Montserrat-ExtraBold.ttf",
+    Path("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"),
+]
+# Фонова музика (необов'язково): треки з ліцензією на комерційне
+# використання (*.mp3, *.m4a, *.wav). Порожня папка — тиха доріжка.
+VIDEO_MUSIC_DIR = BASE_DIR / "assets" / "music"
+VIDEO_MUSIC_VOLUME = 0.3
+
 # Особисті сповіщення власнику (готові відео, підсумки, помилки).
 # ID свого чату — у @userinfobot; спершу натисніть Start у своєму боті.
 TELEGRAM_ADMIN_CHAT_ID = os.getenv("TELEGRAM_ADMIN_CHAT_ID", "")

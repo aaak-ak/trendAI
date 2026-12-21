@@ -74,7 +74,7 @@ def _notify_video(job):
 
     caption = (
         content.tiktok_caption if content
-        else f"🛒 Product #{job.product_id} — link in bio"
+        else f"🛒 Product #{job.product_id} — link in profile"
     )
 
     telegram.send_admin_video(video.video_file.url, caption)

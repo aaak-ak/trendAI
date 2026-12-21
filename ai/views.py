@@ -74,6 +74,10 @@ def ai_generate(request):
                 content.tiktok_script = tiktok_script
                 content.telegram_post = telegram_post
                 content.hashtags = " ".join(hashtags)
+                content.video_hook = bundle.get("video_hook") or ""
+                content.video_benefits = "\n".join(
+                    bundle.get("video_benefits") or []
+                )
 
                 content.save()
 
@@ -89,7 +93,11 @@ def ai_generate(request):
                     cta="Click the affiliate link to learn more.",
                     tiktok_script=tiktok_script,
                     telegram_post=telegram_post,
-                    hashtags=" ".join(hashtags)
+                    hashtags=" ".join(hashtags),
+                    video_hook=bundle.get("video_hook") or "",
+                    video_benefits="\n".join(
+                        bundle.get("video_benefits") or []
+                    ),
                 )
 
                 product.workflow_status = "READY"
