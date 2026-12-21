@@ -1,5 +1,17 @@
 from django.contrib import admin
-from ai.models import Content, Job
+from ai.models import AffiliateOrder, Content, Job
+
+
+@admin.register(AffiliateOrder)
+class AffiliateOrderAdmin(admin.ModelAdmin):
+    list_display = (
+        "ordered_at", "platform", "product_title", "status",
+        "commission", "currency", "tracking_id",
+    )
+    list_filter = ("platform", "status")
+    search_fields = ("order_id", "product_title", "aliexpress_product_id")
+    raw_id_fields = ("product",)
+    readonly_fields = ("first_seen_at", "updated_at")
 
 
 @admin.register(Job)

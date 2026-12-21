@@ -1,0 +1,101 @@
+{% extends "product_engine/base.html" %}
+
+{% block title %}
+Earnings
+{% endblock %}
+
+{% block content %}
+
+<div class="card-ai">
+
+    <h1>
+        💰 Earnings
+    </h1>
+
+    <p class="text-secondary">
+        Orders through our affiliate links (AliExpress report).
+        Synced and sent to Telegram every day at {{ report_hour }}:00 (Kyiv).
+        {% if last_sync %}Last update: {{ last_sync|date:"d.m H:i" }}.{% endif %}
+    </p>
+
+    <form method="post" action="{% url 'ai:earnings_sync' %}">
+        {% csrf_token %}
+        <button type="submit" class="btn-trend" style="border:none;">
+            🔄 Sync now
+        </button>
+    </form>
+
+</div>
+
+<div class="row mt-3">
+
+    <div class="col-md-6">
+        <div class="card-ai">
+            <h4>7 days</h4>
+            <div style="font-size:28px; font-weight:800; color:#84cc16;">
+                ${{ week.commission|floatformat:2 }}
+            </div>
+            <div>{{ week.orders }} orders · settled ${{ week.settled|floatformat:2 }}</div>
+            {% for row in week.by_platform %}
+                <div class="text-secondary">
+                    {{ row.platform|capfirst }}: {{ row.orders }} · ${{ row.commission|default:0|floatformat:2 }}
+                </div>
+            {% endfor %}
+        </div>
+    </div>
+
+    <div class="col-md-6">
+        <div class="card-ai">
+            <h4>30 days</h4>
+            <div style="font-size:28px; font-weight:800; color:#84cc16;">
+                ${{ month.commission|floatformat:2 }}
+            </div>
+            <div>{{ month.orders }} orders · settled ${{ month.settled|floatformat:2 }}</div>
+            {% for row in month.by_platform %}
+                <div class="text-secondary">
+                    {{ row.platform|capfirst }}: {{ row.orders }} · ${{ row.commission|default:0|floatformat:2 }}
+                </div>
+            {% endfor %}
+        </div>
+    </div>
+
+</div>
+
+{% if top %}
+<div class="card-ai mt-3">
+    <h4>🏆 Top products (30 days)</h4>
+    {% for item in top %}
+        <div>
+            {% if item.product_id %}#{{ item.product_id }}{% endif %}
+            {{ item.title|truncatechars:70 }} — {{ item.orders }}
+        </div>
+    {% endfor %}
+</div>
+{% endif %}
+
+<div class="card-ai mt-3">
+
+    <h4>Recent orders</h4>
+
+    {% for order in recent %}
+
+        <div style="padding:8px 0; border-bottom:1px solid rgba(255,255,255,0.1);">
+            {% if order.status == "Invalid" %}❌
+            {% elif order.status == "Completed Settlement" %}✅
+            {% else %}⏳{% endif %}
+            {{ order.ordered_at|date:"d.m H:i" }}
+            · <strong>{{ order.platform|capfirst }}</strong>
+            · {% if order.product %}#{{ order.product.pk }} {% endif %}{{ order.product_title|truncatechars:50 }}
+            · ${{ order.commission|default:0|floatformat:2 }}
+            · <span class="text-secondary">{{ order.status }}</span>
+        </div>
+
+    {% empty %}
+
+        <p>No orders yet. They will appear here after the first purchase through our links.</p>
+
+    {% endfor %}
+
+</div>
+
+{% endblock %}

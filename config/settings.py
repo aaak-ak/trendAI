@@ -141,11 +141,19 @@ VIDEO_MUSIC_VOLUME = 0.3
 # ID свого чату — у @userinfobot; спершу натисніть Start у своєму боті.
 TELEGRAM_ADMIN_CHAT_ID = os.getenv("TELEGRAM_ADMIN_CHAT_ID", "")
 
+# Аналітика заробітку: звіт замовлень AliExpress щоранку (за Києвом)
+EARNINGS_REPORT_HOUR = _env_int("EARNINGS_REPORT_HOUR", 7)
+EARNINGS_SYNC_DAYS = _env_int("EARNINGS_SYNC_DAYS", 30)
+
 CELERY_TIMEZONE = "Europe/Kyiv"
 CELERY_BEAT_SCHEDULE = {
     "daily-pipeline": {
         "task": "ai.tasks.run_daily_pipeline",
         "schedule": crontab(hour=PIPELINE_HOUR, minute=0),
+    },
+    "daily-earnings-report": {
+        "task": "ai.tasks.run_daily_earnings_report",
+        "schedule": crontab(hour=EARNINGS_REPORT_HOUR, minute=0),
     },
 }
 

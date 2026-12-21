@@ -202,6 +202,38 @@ def job_list(request):
     )
 
 @login_required
+def earnings(request):
+    from ai.earnings import summary
+
+    return render(
+        request,
+        "ai/earnings.html",
+        {
+            **summary(),
+            "report_hour": settings.EARNINGS_REPORT_HOUR,
+        }
+    )
+
+@login_required
+@require_POST
+def earnings_sync(request):
+    from ai.jobs import _is_eager
+    from ai.tasks import run_earnings_sync
+
+    # Без Redis — одразу; з Redis — у worker (результат після оновлення)
+    if _is_eager(run_earnings_sync):
+        run_earnings_sync.apply()
+    else:
+        try:
+            run_earnings_sync.delay()
+        except Exception as e:
+            print(f"EARNINGS SYNC NOT QUEUED: {type(e).__name__}: {e}")
+
+    return redirect(
+        "ai:earnings"
+    )
+
+@login_required
 @require_POST
 def run_pipeline_now(request):
 

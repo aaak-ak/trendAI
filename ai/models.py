@@ -210,3 +210,58 @@ class Job(models.Model):
             status__in=cls.ACTIVE_STATUSES,
             created_at__gte=timezone.now() - cls.STALE_AFTER,
         )
+
+
+class AffiliateOrder(models.Model):
+    """
+    Замовлення через наші партнерські посилання (звіт AliExpress
+    aliexpress.affiliate.order.list). Оновлюється щодня: статус змінюється
+    «оплачено» → «отримано» → «комісію нараховано» (або «недійсне»).
+    raw — уся відповідь AliExpress, щоб поля можна було перерахувати.
+    """
+
+    STATUS_PAID = "Payment Completed"
+    STATUS_RECEIVED = "Buyer Confirmed Receipt"
+    STATUS_SETTLED = "Completed Settlement"
+    STATUS_INVALID = "Invalid"
+
+    STATUSES = [STATUS_PAID, STATUS_RECEIVED, STATUS_SETTLED, STATUS_INVALID]
+
+    # Унікальний ключ: номер замовлення + позиція (товар) у ньому
+    order_key = models.CharField(max_length=100, unique=True)
+    order_id = models.CharField(max_length=50, blank=True, default="")
+
+    tracking_id = models.CharField(max_length=100, blank=True, default="")
+    platform = models.CharField(max_length=30, blank=True, default="", db_index=True)
+
+    product = models.ForeignKey(
+        Product,
+        on_delete=models.SET_NULL,
+        related_name="affiliate_orders",
+        blank=True,
+        null=True,
+    )
+    aliexpress_product_id = models.CharField(max_length=50, blank=True, default="")
+    product_title = models.CharField(max_length=500, blank=True, default="")
+
+    status = models.CharField(max_length=50, blank=True, default="", db_index=True)
+    paid_amount = models.DecimalField(max_digits=12, decimal_places=2, blank=True, null=True)
+    commission = models.DecimalField(max_digits=12, decimal_places=2, blank=True, null=True)
+    currency = models.CharField(max_length=10, blank=True, default="")
+
+    ordered_at = models.DateTimeField(blank=True, null=True, db_index=True)
+
+    raw = models.JSONField(default=dict, blank=True)
+
+    first_seen_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["-ordered_at", "-id"]
+
+    def __str__(self):
+        return f"{self.order_key} ({self.platform or '?'}, {self.status})"
+
+    @property
+    def is_valid(self):
+        return self.status != self.STATUS_INVALID

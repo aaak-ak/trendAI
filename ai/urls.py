@@ -14,6 +14,8 @@ from ai.views import (
     generate_video,
     job_list,
     run_pipeline_now,
+    earnings,
+    earnings_sync,
 )
 
 app_name = "ai"
@@ -97,6 +99,18 @@ urlpatterns = [
         "jobs/run-pipeline/",
         run_pipeline_now,
         name="run_pipeline_now",
+    ),
+
+    path(
+        "earnings/",
+        earnings,
+        name="earnings",
+    ),
+
+    path(
+        "earnings/sync/",
+        earnings_sync,
+        name="earnings_sync",
     ),
 
 ]

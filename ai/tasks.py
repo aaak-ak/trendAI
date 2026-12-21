@@ -119,3 +119,27 @@ def run_daily_pipeline():
 
     if job is None:
         print("DAILY PIPELINE: skipped (already ran today or running)")
+
+
+@shared_task
+def run_daily_earnings_report():
+    """Celery Beat щоранку: синхронізація замовлень + звіт у Telegram."""
+    from ai.earnings import run_daily_report
+
+    stats = run_daily_report()
+    print(f"EARNINGS REPORT: {stats}")
+
+
+@shared_task
+def run_earnings_sync():
+    """Кнопка «Sync now» на /ai/earnings/: лише синхронізація, без звіту."""
+    from ai.earnings import sync_orders
+
+    try:
+        stats = sync_orders()
+    except Exception as e:
+        print(f"EARNINGS SYNC FAILED: {type(e).__name__}: {e}")
+        return None
+
+    print(f"EARNINGS SYNC: {stats}")
+    return stats
