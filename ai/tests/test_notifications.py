@@ -49,7 +49,8 @@ def sent_texts(post):
 
 # ---------- Пост у канал ----------
 
-def test_channel_post_hides_long_link(product):
+def test_channel_post_links_through_site(settings, product):
+    settings.SITE_URL = "https://www.tendai.site"
     Content.objects.create(
         product=product, telegram_post="Nice lamp 👇👇👇\n\n\n"
     )
@@ -58,7 +59,20 @@ def test_channel_post_hides_long_link(product):
 
     assert message.startswith("Nice lamp 👇👇👇\n\n🛒 <a href=")
     assert message.endswith(">Buy on AliExpress</a>")
-    # Посилання є лише в атрибуті href, не текстом
+    # Через наш редирект — клік з каналу рахується
+    assert (
+        f'href="https://www.tendai.site/products/{product.pk}/buy/?src=telegram"'
+        in message
+    )
+    assert "s.click.aliexpress.com" not in message
+
+
+def test_channel_post_direct_link_when_site_url_empty(settings, product):
+    settings.SITE_URL = ""
+
+    message = telegram.build_product_message(product)
+
+    # Запасний варіант: напряму на AliExpress, лише в атрибуті href
     assert message.count("s.click.aliexpress.com") == 1
 
 

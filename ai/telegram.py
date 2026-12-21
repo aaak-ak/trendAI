@@ -2,7 +2,8 @@
 Telegram: пости в канал і особисті сповіщення власнику.
 
 - Канал (TELEGRAM_CHAT_ID): пост від AI + коротке посилання-текст
-  «🛒 Buy on AliExpress» (довге партнерське посилання сховане за ним).
+  «🛒 Buy on AliExpress» → наш редирект ?src=telegram (клік рахується)
+  → партнерське посилання.
 - Особисто (TELEGRAM_ADMIN_CHAT_ID): готові відео з TikTok-підписом,
   підсумки конвеєра й помилки задач — див. ai/notifications.py.
 
@@ -60,9 +61,22 @@ def build_product_message(product):
     else:
         text = f"🔥 Trending Product\n\n{html.escape(product.title)}"
 
-    link = html.escape(product.affiliate_link or "", quote=True)
+    link = html.escape(channel_link(product), quote=True)
 
     return f'{text}\n\n🛒 <a href="{link}">Buy on AliExpress</a>'
+
+
+def channel_link(product):
+    """
+    Посилання для поста в каналі: через наш редирект (клік рахується),
+    або напряму на AliExpress, якщо SITE_URL порожній.
+    """
+    site_url = getattr(settings, "SITE_URL", "")
+
+    if site_url and product.pk:
+        return f"{site_url}/products/{product.pk}/buy/?src=telegram"
+
+    return product.affiliate_link or ""
 
 
 def send_message(text, chat_id=None):

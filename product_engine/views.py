@@ -161,18 +161,15 @@ def buy_product(request, pk):
         pk=pk
     )
 
-    analytics, created = Analytics.objects.get_or_create(
-        product=product
-    )
+    source = request.GET.get("src", "")
 
-    analytics.clicks += 1
+    # Подія кліку (платформа, бот чи людина); помилка не ламає перехід
+    from analytics.tracking import record_click
 
-    analytics.save(
-        update_fields=["clicks"]
-    )
+    record_click(request, product, source)
 
     # Трафік із bio-сторінки платформи — посилання з її Tracking ID
-    link = _platform_link(product, request.GET.get("src", ""))
+    link = _platform_link(product, source)
 
     return redirect(
         link or product.affiliate_link

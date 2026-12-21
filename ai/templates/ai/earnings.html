@@ -36,11 +36,10 @@ Earnings
                 ${{ week.commission|floatformat:2 }}
             </div>
             <div>{{ week.orders }} orders · settled ${{ week.settled|floatformat:2 }}</div>
-            {% for row in week.by_platform %}
-                <div class="text-secondary">
-                    {{ row.platform|capfirst }}: {{ row.orders }} · ${{ row.commission|default:0|floatformat:2 }}
-                </div>
-            {% endfor %}
+            <div class="text-secondary">
+                {{ week_table.clicks }} clicks
+                {% if week_table.conversion is not None %}· conversion {{ week_table.conversion }}%{% endif %}
+            </div>
         </div>
     </div>
 
@@ -51,13 +50,54 @@ Earnings
                 ${{ month.commission|floatformat:2 }}
             </div>
             <div>{{ month.orders }} orders · settled ${{ month.settled|floatformat:2 }}</div>
-            {% for row in month.by_platform %}
-                <div class="text-secondary">
-                    {{ row.platform|capfirst }}: {{ row.orders }} · ${{ row.commission|default:0|floatformat:2 }}
-                </div>
-            {% endfor %}
+            <div class="text-secondary">
+                {{ month_table.clicks }} clicks
+                {% if month_table.conversion is not None %}· conversion {{ month_table.conversion }}%{% endif %}
+            </div>
         </div>
     </div>
+
+</div>
+
+<div class="card-ai mt-3">
+
+    <h4>📊 Platforms · 30 days</h4>
+
+    <p class="text-secondary" style="font-size:13px;">
+        Clicks — people only (link previews by bots are not counted).
+        Conversion = orders ÷ clicks.
+    </p>
+
+    {% if month_table.rows %}
+
+        <table class="table table-sm" style="color:inherit;">
+            <thead>
+                <tr>
+                    <th>Platform</th>
+                    <th>Clicks</th>
+                    <th>Orders</th>
+                    <th>Commission</th>
+                    <th>Conversion</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for row in month_table.rows %}
+                    <tr>
+                        <td>{{ row.name }}</td>
+                        <td>{{ row.clicks }}</td>
+                        <td>{{ row.orders }}</td>
+                        <td>${{ row.commission|floatformat:2 }}</td>
+                        <td>{% if row.conversion is not None %}{{ row.conversion }}%{% else %}—{% endif %}</td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+
+    {% else %}
+
+        <p>No clicks yet.</p>
+
+    {% endif %}
 
 </div>
 

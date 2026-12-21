@@ -141,6 +141,11 @@ VIDEO_MUSIC_VOLUME = 0.3
 # ID свого чату — у @userinfobot; спершу натисніть Start у своєму боті.
 TELEGRAM_ADMIN_CHAT_ID = os.getenv("TELEGRAM_ADMIN_CHAT_ID", "")
 
+# Публічна адреса сайту. Пости в Telegram-каналі ведуть через наш
+# редирект (<SITE_URL>/products/<id>/buy/?src=telegram) — так рахуються
+# кліки з каналу. SITE_URL="" — запасний варіант: напряму на AliExpress.
+SITE_URL = os.getenv("SITE_URL", "https://www.tendai.site").rstrip("/")
+
 # Аналітика заробітку: звіт замовлень AliExpress щоранку (за Києвом)
 EARNINGS_REPORT_HOUR = _env_int("EARNINGS_REPORT_HOUR", 7)
 EARNINGS_SYNC_DAYS = _env_int("EARNINGS_SYNC_DAYS", 30)

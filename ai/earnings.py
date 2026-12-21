@@ -4,8 +4,10 @@
 - sync_orders(): бере звіт AliExpress (aliexpress.affiliate.order.list)
   за останні EARNINGS_SYNC_DAYS днів по всіх статусах і оновлює
   AffiliateOrder. Відповідь 405 «The result is empty» = замовлень немає.
-- build_report(): ранковий звіт для Telegram (вчора + 30 днів + топ).
-- summary(): цифри для сторінки /ai/earnings/.
+- build_report(): ранковий звіт для Telegram (вчора + 30 днів + топ
+  + кліки людей і конверсія).
+- summary(): цифри для сторінки /ai/earnings/ (з таблицею платформ).
+- Кліки — події ClickEvent (analytics/tracking.py), без ботів.
 
 Платформа визначається з tracking ID (telegram, tiktok, instagram…).
 Поля замовлення читаються з кількох можливих назв, а вся відповідь
@@ -333,6 +335,87 @@ def _since(days, now=None):
     return (now or timezone.now()) - timedelta(days=days)
 
 
+# ---------- Кліки й конверсія ----------
+
+def uk_plural(number, forms):
+    """uk_plural(3, ("клік", "кліки", "кліків")) → "кліки"."""
+    if number % 10 == 1 and number % 100 != 11:
+        return forms[0]
+
+    if 2 <= number % 10 <= 4 and not 12 <= number % 100 <= 14:
+        return forms[1]
+
+    return forms[2]
+
+
+def clicks_stats(since, until=None):
+    """Кліки людей (без ботів): всього, унікальних за добу, по платформах."""
+    from analytics.models import ClickEvent
+
+    clicks = ClickEvent.objects.filter(is_bot=False, created_at__gte=since)
+
+    if until is not None:
+        clicks = clicks.filter(created_at__lt=until)
+
+    # order_by() — щоб Meta.ordering не зіпсував DISTINCT і GROUP BY
+    clicks = clicks.order_by()
+
+    return {
+        "clicks": clicks.count(),
+        "people": clicks.exclude(visitor_hash="")
+        .values("visitor_hash").distinct().count(),
+        "by_platform": list(
+            clicks.values("platform")
+            .annotate(clicks=Count("id"))
+            .order_by("-clicks", "platform")
+        ),
+    }
+
+
+def conversion(orders, clicks):
+    """Відсоток замовлень від кліків або None, якщо кліків немає."""
+    return round(orders * 100 / clicks, 1) if clicks else None
+
+
+def platform_table(days, now=None):
+    """Рядки «платформа: кліки, замовлення, комісія, конверсія»."""
+    since = _since(days, now)
+    clicks = clicks_stats(since)
+    orders = _totals(AffiliateOrder.objects.filter(ordered_at__gte=since))
+
+    rows = {}
+
+    def row(platform):
+        return rows.setdefault(platform, {
+            "platform": platform,
+            "name": platform_name(platform),
+            "clicks": 0,
+            "orders": 0,
+            "commission": Decimal("0"),
+        })
+
+    for item in clicks["by_platform"]:
+        row(item["platform"])["clicks"] = item["clicks"]
+
+    for item in orders["by_platform"]:
+        target = row(item["platform"])
+        target["orders"] = item["orders"]
+        target["commission"] = item["commission"] or Decimal("0")
+
+    for item in rows.values():
+        item["conversion"] = conversion(item["orders"], item["clicks"])
+
+    return {
+        "rows": sorted(
+            rows.values(), key=lambda r: (-r["clicks"], -r["orders"], r["platform"])
+        ),
+        "clicks": clicks["clicks"],
+        "people": clicks["people"],
+        "orders": orders["orders"],
+        "conversion": conversion(orders["orders"], clicks["clicks"]),
+    }
+
+
 def summary(now=None):
     """Цифри для сторінки /ai/earnings/."""
     orders = AffiliateOrder.objects.all()
@@ -341,6 +424,8 @@ def summary(now=None):
     return {
         "week": _totals(orders.filter(ordered_at__gte=_since(7, now))),
         "month": _totals(month),
+        "week_table": platform_table(7, now),
+        "month_table": platform_table(30, now),
         "top": _top_products(month),
         "recent": list(orders.select_related("product")[:30]),
         "last_sync": orders.order_by("-updated_at")
@@ -360,9 +445,9 @@ def platform_name(platform):
     return config.get("name") or (platform or "other").capitalize()
 
 
-def _platform_line(by_platform):
+def _platform_line(by_platform, key="orders"):
     return " · ".join(
-        f"{platform_name(row['platform'])} {row['orders']}" for row in by_platform
+        f"{platform_name(row['platform'])} {row[key]}" for row in by_platform
     )
 
 
@@ -395,6 +480,28 @@ def build_report(now=None):
             label = f"#{top[0]['product_id']} " if top[0]["product_id"] else ""
             title = html.escape((top[0]["title"] or "")[:50])
             lines.append(f"🏆 Топ: {label}{title} — {top[0]['orders']}")
+
+    # Кліки людей учора і конверсія за 30 днів
+    day_clicks = clicks_stats(start, end)
+
+    if day_clicks["clicks"]:
+        count = day_clicks["clicks"]
+        lines.append(
+            f"👆 Вчора: {count} {uk_plural(count, ('клік', 'кліки', 'кліків'))}"
+            f" · {day_clicks['people']} "
+            f"{uk_plural(day_clicks['people'], ('людина', 'людини', 'людей'))}"
+            f" ({_platform_line(day_clicks['by_platform'], key='clicks')})"
+        )
+
+    month_clicks = clicks_stats(_since(30, now))["clicks"]
+    month_conversion = conversion(month["orders"], month_clicks)
+
+    if month_conversion is not None:
+        lines.append(
+            f"📈 Конверсія 30 днів: {month_conversion}% "
+            f"({month['orders']} замовл. / {month_clicks} "
+            f"{uk_plural(month_clicks, ('клік', 'кліки', 'кліків'))})"
+        )
 
     return "\n".join(lines)
 
