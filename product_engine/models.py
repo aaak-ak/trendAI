@@ -100,6 +100,33 @@ class Favorite(models.Model):
     def __str__(self):
         return f"{self.user.username} → {self.product.title}"
 
+class PlatformLink(models.Model):
+    """
+    Партнерське посилання товару з Tracking ID конкретної платформи
+    (instagram, facebook, youtube…). Створюється при першому кліку
+    з bio-сторінки цієї платформи.
+    """
+    product = models.ForeignKey(
+        Product,
+        on_delete=models.CASCADE,
+        related_name="platform_links",
+    )
+    platform = models.CharField(max_length=30)
+    url = models.CharField(max_length=2048)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=["product", "platform"],
+                name="unique_product_platform_link",
+            )
+        ]
+
+    def __str__(self):
+        return f"{self.product_id} · {self.platform}"
+
+
 class ProductImage(models.Model):
 
     product = models.ForeignKey(

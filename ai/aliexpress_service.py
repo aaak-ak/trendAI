@@ -491,6 +491,56 @@ def ensure_tiktok_link(product):
     return link
 
 
+def ensure_platform_link(product, platform):
+    """
+    Посилання з Tracking ID платформи (BIO_PLATFORMS) — створюється
+    при першому кліку і зберігається в PlatformLink.
+    Помилки не ламають роботу: тоді «Buy» веде на звичайне посилання.
+    """
+    from product_engine.models import PlatformLink
+
+    existing = (
+        PlatformLink.objects.filter(product=product, platform=platform)
+        .values_list("url", flat=True)
+        .first()
+    )
+
+    if existing:
+        return existing
+
+    config = getattr(settings, "BIO_PLATFORMS", {}).get(platform) or {}
+    tracking_id = config.get("tracking_id")
+
+    if not product.aliexpress_id or not tracking_id:
+        return None
+
+    source_url = (
+        f"https://www.aliexpress.com/item/{product.aliexpress_id}.html"
+    )
+
+    try:
+        link = generate_promotion_link(source_url, tracking_id)
+
+    except Exception as e:
+
+        print(
+            f"PLATFORM LINK ERROR ({platform}, product {product.id}): "
+            f"{type(e).__name__}: {e}"
+        )
+
+        return None
+
+    if not link:
+        return None
+
+    # get_or_create — на випадок двох одночасних перших кліків
+    saved, _ = PlatformLink.objects.get_or_create(
+        product=product, platform=platform, defaults={"url": link}
+    )
+
+    return saved.url
+
+
 def import_product_images(product):
 
     result = fetch_product_detail_with_retry(

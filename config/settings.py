@@ -47,6 +47,31 @@ ALIEXPRESS_TIKTOK_TRACKING_ID = os.getenv(
     "ALIEXPRESS_TIKTOK_TRACKING_ID", "trendai_tiktok"
 )
 
+# Bio-сторінки для посилання в профілі: /<платформа>/ (напр. /instagram/).
+# Кожна платформа — свій Tracking ID, щоб у звітах AliExpress було видно,
+# звідки замовлення. TikTok бере посилання з Product.tiktok_link.
+BIO_PLATFORMS = {
+    "tiktok": {"name": "TikTok"},
+    "instagram": {
+        "name": "Instagram",
+        "tracking_id": os.getenv(
+            "ALIEXPRESS_INSTAGRAM_TRACKING_ID", "trendai_instagram"
+        ),
+    },
+    "facebook": {
+        "name": "Facebook",
+        "tracking_id": os.getenv(
+            "ALIEXPRESS_FACEBOOK_TRACKING_ID", "trendai_facebook"
+        ),
+    },
+    "youtube": {
+        "name": "YouTube",
+        "tracking_id": os.getenv(
+            "ALIEXPRESS_YOUTUBE_TRACKING_ID", "trendai_youtube"
+        ),
+    },
+}
+
 # Claude API (ключ: ANTHROPIC_API_KEY або `ant auth login` локально)
 # Модель для генерації контенту; напр. claude-haiku-5-5 — дешевше.
 AI_MODEL = os.getenv("AI_MODEL", "claude-opus-5-5")

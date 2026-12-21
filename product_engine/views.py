@@ -1,5 +1,7 @@
 import os
 import requests
+from django.conf import settings
+from django.http import Http404
 from django.shortcuts import (render, get_object_or_404, redirect)
 from django.contrib.auth.decorators import login_required
 from django.views.decorators.http import require_POST
@@ -169,22 +171,44 @@ def buy_product(request, pk):
         update_fields=["clicks"]
     )
 
-    # Трафік із TikTok — посилання з tracking ID TikTok (якщо вже є)
-    if request.GET.get("src") == "tiktok" and product.tiktok_link:
-        return redirect(product.tiktok_link)
+    # Трафік із bio-сторінки платформи — посилання з її Tracking ID
+    link = _platform_link(product, request.GET.get("src", ""))
 
     return redirect(
-        product.affiliate_link
+        link or product.affiliate_link
     )
 
-TIKTOK_PAGE_LIMIT = 60
+
+def _platform_link(product, source):
+    """
+    Посилання з Tracking ID платформи або None (тоді — звичайне).
+    TikTok: готове Product.tiktok_link (створюється разом із відео).
+    Інші: створюється при першому кліку (ensure_platform_link).
+    """
+    if source == "tiktok":
+        return product.tiktok_link
+
+    if source not in settings.BIO_PLATFORMS:
+        return None
+
+    from ai.aliexpress_service import ensure_platform_link
+
+    return ensure_platform_link(product, source)
 
 
-def tiktok_bio(request):
+BIO_PAGE_LIMIT = 60
+
+
+def bio_page(request, platform):
     """
-    Публічна сторінка для посилання в профілі TikTok:
-    товари з готовим відео + пошук за номером товару (= id).
+    Публічна сторінка для посилання в профілі платформи (/tiktok/,
+    /instagram/, …): товари з готовим відео + пошук за номером (= id).
     """
+    config = settings.BIO_PLATFORMS.get(platform)
+
+    if not config:
+        raise Http404("Unknown platform")
+
     query = request.GET.get("n", "").strip().lstrip("#")
 
     products = list(
@@ -194,7 +218,7 @@ def tiktok_bio(request):
         )
         .exclude(affiliate_link="")
         .distinct()
-        .order_by("-id")[:TIKTOK_PAGE_LIMIT]
+        .order_by("-id")[:BIO_PAGE_LIMIT]
     )
 
     found = None
@@ -217,8 +241,10 @@ def tiktok_bio(request):
 
     return render(
         request,
-        "product_engine/tiktok.html",
+        "product_engine/bio.html",
         {
+            "platform": platform,
+            "platform_name": config["name"],
             "products": products,
             "query": query,
             "found": found,
