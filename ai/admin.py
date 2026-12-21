@@ -1,5 +1,17 @@
 from django.contrib import admin
-from ai.models import AffiliateOrder, Content, Job
+from ai.models import AffiliateOrder, Content, Job, Publication
+
+
+@admin.register(Publication)
+class PublicationAdmin(admin.ModelAdmin):
+    list_display = (
+        "product", "platform", "status", "scheduled_at", "attempts",
+        "published_at", "permalink",
+    )
+    list_filter = ("platform", "status")
+    search_fields = ("product__title", "external_id")
+    raw_id_fields = ("product", "video")
+    readonly_fields = ("created_at", "published_at", "external_id", "permalink")
 
 
 @admin.register(AffiliateOrder)

@@ -146,6 +146,21 @@ TELEGRAM_ADMIN_CHAT_ID = os.getenv("TELEGRAM_ADMIN_CHAT_ID", "")
 # кліки з каналу. SITE_URL="" — запасний варіант: напряму на AliExpress.
 SITE_URL = os.getenv("SITE_URL", "https://www.tendai.site").rstrip("/")
 
+# Автопублікація Reels в Instagram і на сторінку Facebook (Meta Graph API).
+# META_PAGE_ACCESS_TOKEN — секрет (безстроковий токен сторінки), лише в env.
+# Вимкнено, доки META_AUTOPUBLISH не true. Відео виходять по одному
+# в години META_PUBLISH_HOURS (за Києвом), а не всі разом.
+META_AUTOPUBLISH = os.getenv("META_AUTOPUBLISH", "False").lower() == "true"
+META_GRAPH_VERSION = os.getenv("META_GRAPH_VERSION", "v24.0")
+META_PAGE_ACCESS_TOKEN = os.getenv("META_PAGE_ACCESS_TOKEN", "")
+META_PAGE_ID = os.getenv("META_PAGE_ID", "")
+META_IG_USER_ID = os.getenv("META_IG_USER_ID", "")
+META_PUBLISH_HOURS = sorted({
+    int(hour) for hour in os.getenv("META_PUBLISH_HOURS", "9,12,15,18,21").split(",")
+    if hour.strip().isdigit() and 0 <= int(hour) <= 23
+}) or [12]
+META_MAX_HASHTAGS = _env_int("META_MAX_HASHTAGS", 5)
+
 # Аналітика заробітку: звіт замовлень AliExpress щоранку (за Києвом)
 EARNINGS_REPORT_HOUR = _env_int("EARNINGS_REPORT_HOUR", 7)
 EARNINGS_SYNC_DAYS = _env_int("EARNINGS_SYNC_DAYS", 30)
@@ -159,6 +174,11 @@ CELERY_BEAT_SCHEDULE = {
     "daily-earnings-report": {
         "task": "ai.tasks.run_daily_earnings_report",
         "schedule": crontab(hour=EARNINGS_REPORT_HOUR, minute=0),
+    },
+    # Публікує Reels, чий слот настав (нічого не робить без META_AUTOPUBLISH)
+    "publish-due-reels": {
+        "task": "ai.tasks.run_publish_due",
+        "schedule": crontab(minute="*/10"),
     },
 }
 

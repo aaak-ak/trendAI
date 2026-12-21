@@ -133,7 +133,9 @@ def test_video_creates_done_job(generate, ensure, logged_client, product):
     assert job.kind == Job.KIND_VIDEO
     assert job.product == product
     assert job.status == Job.STATUS_DONE
-    assert job.result == {"video_id": None, "tiktok_link": True}
+    assert job.result == {
+        "video_id": None, "tiktok_link": True, "publish_queued": [],
+    }
     generate.assert_called_once_with(product)
 
 

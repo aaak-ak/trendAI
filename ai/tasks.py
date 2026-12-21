@@ -74,9 +74,20 @@ def _video(job):
     # Є відео для TikTok — створюємо й посилання з tracking ID TikTok
     tiktok_link = aliexpress_service.ensure_tiktok_link(job.product)
 
+    # Автопублікація Reels: у чергу на найближчі слоти (якщо увімкнено).
+    # Помилка черги не робить відео невдалим.
+    queued = []
+    try:
+        from ai.publishing import queue_publications
+
+        queued = [p.platform for p in queue_publications(video)]
+    except Exception as e:
+        print(f"PUBLISH QUEUE ERROR (product {job.product_id}): {type(e).__name__}: {e}")
+
     return {
         "video_id": video.pk if video else None,
         "tiktok_link": bool(tiktok_link),
+        "publish_queued": queued,
     }
 
 
@@ -128,6 +139,17 @@ def run_daily_earnings_report():
 
     stats = run_daily_report()
     print(f"EARNINGS REPORT: {stats}")
+
+
+@shared_task
+def run_publish_due():
+    """Celery Beat кожні 10 хв: Reels, чий слот настав (META_AUTOPUBLISH)."""
+    from ai.publishing import publish_due
+
+    stats = publish_due()
+
+    if any(stats.values()):
+        print(f"PUBLISH DUE: {stats}")
 
 
 @shared_task

@@ -14,7 +14,7 @@ from rest_framework import viewsets
 from django.conf import settings
 
 from ai.jobs import enqueue_import, enqueue_pipeline, enqueue_video
-from ai.models import Content, Job, Video
+from ai.models import Content, Job, Publication, Video
 from ai.serializers import ContentSerializer
 
 from .services import (
@@ -382,10 +382,22 @@ def content_hub(request):
         ).values_list("product_id", flat=True)
     )
 
+    # Автопублікації Reels (Instagram / Facebook) по товарах
+    publications = {}
+
+    for publication in Publication.objects.filter(
+        product_id__in=product_ids
+    ).order_by("platform"):
+        publications.setdefault(publication.product_id, []).append(publication)
+
     for content in contents:
 
         content.latest_video = latest_videos.get(
             content.product_id
+        )
+
+        content.publications = publications.get(
+            content.product_id, []
         )
 
         content.video_in_progress = (

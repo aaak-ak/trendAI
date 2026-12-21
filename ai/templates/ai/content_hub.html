@@ -1,4 +1,5 @@
 {% extends "product_engine/base.html" %}
+{% load tz %}
 
 {% block title %}
 Content Hub
@@ -382,6 +383,32 @@ Content Hub
             ⬇ Download Video
 
         </a>
+
+        {% endif %}
+
+        <!-- Автопублікація Reels -->
+        {% if content.publications %}
+
+        <div class="mt-2" style="font-size:14px;">
+            📲
+            {% for publication in content.publications %}
+                {{ publication.platform|capfirst }}:
+                {% if publication.status == "PUBLISHED" %}
+                    {% if publication.permalink %}
+                        <a href="{{ publication.permalink }}" target="_blank" rel="noopener noreferrer">✅ published</a>
+                    {% else %}
+                        ✅ published
+                    {% endif %}
+                {% elif publication.status == "FAILED" %}
+                    <span title="{{ publication.error }}" style="color:#ef4444;">❌ failed</span>
+                {% elif publication.status == "PUBLISHING" %}
+                    ⏳ publishing…
+                {% else %}
+                    🗓 {{ publication.scheduled_at|timezone:"Europe/Kyiv"|date:"d.m H:i" }}
+                {% endif %}
+                {% if not forloop.last %} · {% endif %}
+            {% endfor %}
+        </div>
 
         {% endif %}
 

@@ -212,6 +212,62 @@ class Job(models.Model):
         )
 
 
+class Publication(models.Model):
+    """
+    Автопублікація відео товару на платформу (Instagram / Facebook Reels).
+    Черга: QUEUED (чекає свого слоту) → PUBLISHING → PUBLISHED / FAILED.
+    Один товар публікується на платформу рівно один раз.
+    """
+
+    PLATFORM_INSTAGRAM = "instagram"
+    PLATFORM_FACEBOOK = "facebook"
+
+    STATUS_QUEUED = "QUEUED"
+    STATUS_PUBLISHING = "PUBLISHING"
+    STATUS_PUBLISHED = "PUBLISHED"
+    STATUS_FAILED = "FAILED"
+
+    STATUS_CHOICES = [
+        (STATUS_QUEUED, "Queued"),
+        (STATUS_PUBLISHING, "Publishing"),
+        (STATUS_PUBLISHED, "Published"),
+        (STATUS_FAILED, "Failed"),
+    ]
+
+    product = models.ForeignKey(
+        Product, on_delete=models.CASCADE, related_name="publications"
+    )
+    video = models.ForeignKey(
+        "Video", on_delete=models.CASCADE, related_name="publications"
+    )
+    platform = models.CharField(max_length=30)
+    status = models.CharField(
+        max_length=20, choices=STATUS_CHOICES, default=STATUS_QUEUED,
+        db_index=True,
+    )
+    scheduled_at = models.DateTimeField(db_index=True)
+    attempts = models.PositiveSmallIntegerField(default=0)
+
+    external_id = models.CharField(max_length=100, blank=True, default="")
+    permalink = models.CharField(max_length=500, blank=True, default="")
+    error = models.TextField(blank=True, default="")
+
+    created_at = models.DateTimeField(auto_now_add=True)
+    published_at = models.DateTimeField(blank=True, null=True)
+
+    class Meta:
+        ordering = ["scheduled_at", "id"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["product", "platform"],
+                name="unique_product_platform_publication",
+            )
+        ]
+
+    def __str__(self):
+        return f"#{self.product_id} → {self.platform} ({self.status})"
+
+
 class AffiliateOrder(models.Model):
     """
     Замовлення через наші партнерські посилання (звіт AliExpress
