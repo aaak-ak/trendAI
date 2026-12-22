@@ -16,6 +16,10 @@ venv/
 # Django
 media/
 
+# Музика: ліцензії забороняють поширювати аудіофайли (репозиторій публічний).
+# Треки — лише в Cloudinary (папка music).
+assets/music/
+
 # Docker volumes
 postgres_data/
 redis_data/

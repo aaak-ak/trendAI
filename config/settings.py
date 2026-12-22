@@ -132,8 +132,11 @@ VIDEO_FONT_PATHS = [
     BASE_DIR / "assets" / "fonts" / "Montserrat-ExtraBold.ttf",
     Path("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"),
 ]
-# Фонова музика (необов'язково): треки з ліцензією на комерційне
-# використання (*.mp3, *.m4a, *.wav). Порожня папка — тиха доріжка.
+# Фонова музика: треки з ліцензією на комерційне використання лежать
+# у папці Cloudinary VIDEO_MUSIC_CLOUDINARY_FOLDER (не в репозиторії —
+# він публічний). "" — вимкнути. VIDEO_MUSIC_DIR — лише для розробки
+# (у .gitignore). Немає треків — тиха доріжка.
+VIDEO_MUSIC_CLOUDINARY_FOLDER = os.getenv("VIDEO_MUSIC_CLOUDINARY_FOLDER", "music")
 VIDEO_MUSIC_DIR = BASE_DIR / "assets" / "music"
 VIDEO_MUSIC_VOLUME = 0.3
 

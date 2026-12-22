@@ -13,10 +13,9 @@ Video Factory: вертикальне рекламне відео товару ~
 Текст — у безпечній зоні: не під кнопками й підписом жодної платформи.
 
 Кадри й тексти малює Pillow; рух, переходи, звук і кодування — FFmpeg.
-Музика: файли з VIDEO_MUSIC_DIR (якщо є), інакше тиха доріжка —
-звук додається в самій платформі (бібліотеки TikTok / Meta / YouTube).
+Музика: ліцензовані треки з папки Cloudinary (ai/music.py), для розробки —
+VIDEO_MUSIC_DIR; без треків — тиха доріжка.
 """
-import random
 import shutil
 import subprocess
 from dataclasses import dataclass, field
@@ -31,8 +30,6 @@ from PIL import Image, ImageDraw, ImageEnhance, ImageFilter, ImageFont, ImageOps
 
 from ai.models import Content
 from product_engine.models import ProductImage
-
-MUSIC_EXTENSIONS = {".mp3", ".m4a", ".aac", ".wav", ".ogg"}
 
 TRANSITIONS = ["fade", "slideleft", "slideup", "wipeleft", "fade"]
 
@@ -554,17 +551,10 @@ def _zoompan(motion, frames, spec):
 
 
 def pick_music():
-    folder = Path(settings.VIDEO_MUSIC_DIR)
+    """Трек із Cloudinary (або локальної папки) — див. ai/music.py."""
+    from ai.music import pick_track
 
-    if not folder.is_dir():
-        return None
-
-    tracks = sorted(
-        path for path in folder.iterdir()
-        if path.suffix.lower() in MUSIC_EXTENSIONS
-    )
-
-    return random.choice(tracks) if tracks else None
+    return pick_track()
 
 
 def build_command(scene_files, badge_file, music, output, scenes, spec):

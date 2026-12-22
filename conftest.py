@@ -26,6 +26,22 @@ def _celery_eager():
 
 
 @pytest.fixture(autouse=True)
+def _no_real_cloudinary_music(settings):
+    """
+    Тести не звертаються до справжнього Cloudinary по музику:
+    без папки Cloudinary і з порожнім кешем каталогу.
+    """
+    from ai import music
+
+    settings.VIDEO_MUSIC_CLOUDINARY_FOLDER = ""
+    music.reset_cache()
+
+    yield
+
+    music.reset_cache()
+
+
+@pytest.fixture(autouse=True)
 def _no_real_telegram(settings, monkeypatch):
     """
     Тести ніколи не пишуть у справжній Telegram, навіть якщо
