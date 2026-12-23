@@ -250,6 +250,25 @@ def bio_page(request, platform):
     )
 
 
+PRIVACY_UPDATED = "December 23, 2026"
+
+
+def privacy_page(request):
+    """
+    Публічна Privacy Policy з розділом Data deletion — потрібна Meta,
+    щоб перевести застосунок TrendAI Publisher у режим Live.
+    """
+    return render(
+        request,
+        "product_engine/privacy.html",
+        {
+            "contact_email": settings.PRIVACY_CONTACT_EMAIL,
+            "facebook_page_url": settings.PRIVACY_FACEBOOK_PAGE_URL,
+            "updated": PRIVACY_UPDATED,
+        },
+    )
+
+
 def send_to_telegram(message):
     """HTML-пост у канал; помилка пишеться в лог і не ламає сторінку."""
     from ai.telegram import TelegramError, send_message

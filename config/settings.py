@@ -149,6 +149,14 @@ TELEGRAM_ADMIN_CHAT_ID = os.getenv("TELEGRAM_ADMIN_CHAT_ID", "")
 # кліки з каналу. SITE_URL="" — запасний варіант: напряму на AliExpress.
 SITE_URL = os.getenv("SITE_URL", "https://www.tendai.site").rstrip("/")
 
+# Пошта для запитів щодо даних на /privacy/ (публічна, лише в env —
+# не в репозиторії). Порожня — сторінка пропонує писати на сторінку Facebook.
+PRIVACY_CONTACT_EMAIL = os.getenv("PRIVACY_CONTACT_EMAIL", "").strip()
+PRIVACY_FACEBOOK_PAGE_URL = os.getenv(
+    "PRIVACY_FACEBOOK_PAGE_URL",
+    "https://www.facebook.com/profile.php?id=1448064191734409",
+)
+
 # Автопублікація Reels в Instagram і на сторінку Facebook (Meta Graph API).
 # META_PAGE_ACCESS_TOKEN — секрет (безстроковий токен сторінки), лише в env.
 # Вимкнено, доки META_AUTOPUBLISH не true. Відео виходять по одному

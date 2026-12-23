@@ -1,0 +1,96 @@
+{% extends "product_engine/base.html" %}
+
+{% block title %}
+Privacy Policy — TrendAI
+{% endblock %}
+
+{% block content %}
+
+<div class="card-ai" style="max-width:820px; margin:0 auto; line-height:1.6;">
+
+    <h1 style="font-size:28px; font-weight:800;">Privacy Policy</h1>
+    <p class="text-secondary">Last updated: {{ updated }}</p>
+
+    <p>
+        TrendAI (www.tendai.site, the “Trend.ai Deals” pages and channels) shares
+        product recommendations from AliExpress. This policy explains what data
+        we process and how you can ask us to delete it.
+    </p>
+
+    <h2 style="font-size:20px; font-weight:700;" class="mt-4">What we collect</h2>
+    <ul>
+        <li>
+            <strong>Link clicks.</strong> When you click a product link on our site,
+            we record the product, the platform you came from (for example Telegram
+            or Instagram), the time, your browser’s user agent and a pseudonymous
+            visitor code. The code is a one-way hash that changes every day; we do
+            <strong>not</strong> store your IP address.
+        </li>
+        <li>
+            <strong>No accounts, no forms.</strong> Visitors do not create accounts
+            on our site, and we do not ask for names, emails, phone numbers or
+            payment details.
+        </li>
+    </ul>
+
+    <h2 style="font-size:20px; font-weight:700;" class="mt-4">How we use it</h2>
+    <p>
+        Only to count which products and platforms are interesting to people and to
+        filter out bots. We do not sell data and do not use it for advertising
+        profiles.
+    </p>
+
+    <h2 style="font-size:20px; font-weight:700;" class="mt-4">Third parties</h2>
+    <ul>
+        <li>
+            <strong>AliExpress.</strong> Product links are affiliate links: after the
+            redirect you are on AliExpress, and its own privacy policy applies. We may
+            earn a commission; it does not change your price.
+        </li>
+        <li>
+            <strong>Hosting and media.</strong> Our site and product videos are
+            hosted by infrastructure providers (Railway, Cloudinary).
+        </li>
+        <li>
+            <strong>Facebook and Instagram.</strong> Our app “TrendAI Publisher” uses
+            the Meta Graph API only to publish our own videos to our own Facebook
+            Page and Instagram account. It does not log in other users and does not
+            read, collect or store data of Facebook or Instagram users.
+        </li>
+        <li>
+            <strong>Telegram.</strong> We post product recommendations to our public
+            channel. We do not collect data about channel subscribers.
+        </li>
+    </ul>
+
+    <h2 style="font-size:20px; font-weight:700;" class="mt-4">Retention</h2>
+    <p>
+        Click records are kept only as long as needed for statistics. They contain no
+        directly identifying information.
+    </p>
+
+    <h2 id="data-deletion" style="font-size:20px; font-weight:700;" class="mt-4">
+        Data deletion
+    </h2>
+    <p>
+        Our Facebook app does not store any personal data of Facebook users, so there
+        is nothing to delete on that side. If you still want us to delete any data
+        related to you, or have a question about this policy, contact us:
+    </p>
+    <ul>
+        {% if contact_email %}
+        <li>Email: <a href="mailto:{{ contact_email }}">{{ contact_email }}</a></li>
+        {% endif %}
+        <li>
+            Message our Facebook Page:
+            <a href="{{ facebook_page_url }}" rel="noopener" target="_blank">Trend.ai Deals</a>
+        </li>
+    </ul>
+    <p>
+        Describe your request; we will reply and complete the deletion within
+        30 days.
+    </p>
+
+</div>
+
+{% endblock %}

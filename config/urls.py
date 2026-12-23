@@ -3,7 +3,7 @@ from django.urls import path, include
 from django.conf import settings
 from django.conf.urls.static import static
 from django.http import JsonResponse
-from product_engine.views import home, bio_page, ProductViewSet
+from product_engine.views import home, bio_page, privacy_page, ProductViewSet
 from rest_framework import routers
 from analytics.views import AnalyticsViewSet
 from trends.views import TrendViewSet, TrendCandidateViewSet
@@ -23,6 +23,7 @@ urlpatterns = [
     path("", home, name="home"),                       # головна сторінка
     path("products/", include("product_engine.urls")), # каталог продуктів
     path("ping/", health_check),                       # health endpoint
+    path("privacy/", privacy_page, name="privacy"),    # Privacy Policy (Meta)
     path("admin/", admin.site.urls),                   # адмінка
     path("ai/", include(("ai.urls", "ai"), namespace="ai")),  # AI namespace
     path("analytics/", include("analytics.urls")),     # маршрути аналітики
