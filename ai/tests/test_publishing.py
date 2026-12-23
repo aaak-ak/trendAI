@@ -153,7 +153,27 @@ def test_network_error_hides_details():
         with pytest.raises(meta.MetaError) as raised:
             meta.publish_facebook_reel(VIDEO_URL, "c")
 
-    assert str(raised.value) == "Network error: ConnectionError"
+    assert str(raised.value) == "facebook start: Network error: ConnectionError"
+
+
+@pytest.mark.parametrize("failed_call, step", [(0, "start"), (1, "upload"), (2, "finish")])
+def test_facebook_error_names_step(failed_call, step):
+    denied = response(
+        {"error": {"message": "Subject does not have permission", "code": 200}}, status=403
+    )
+    replies = [
+        response({"video_id": "v1", "upload_url": "https://rupload.facebook.com/x"}),
+        response({"success": True}),
+        response({"success": True}),
+    ]
+    replies[failed_call] = denied
+
+    with mock.patch.object(meta.requests, "request", side_effect=replies):
+        with pytest.raises(meta.MetaError) as raised:
+            meta.publish_facebook_reel(VIDEO_URL, "c")
+
+    assert str(raised.value).startswith(f"facebook {step}: HTTP 403")
+    assert TOKEN not in str(raised.value)
 
 
 def test_missing_token(settings):

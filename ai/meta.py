@@ -149,8 +149,8 @@ def publish_facebook_reel(video_url, description):
     if not page_id:
         raise MetaError("META_PAGE_ID is not set")
 
-    start = _request(
-        "POST", _graph_url(f"{page_id}/video_reels"),
+    start = _fb_step(
+        "start", "POST", _graph_url(f"{page_id}/video_reels"),
         data={"upload_phase": "start"},
     )
     video_id = start["video_id"]
@@ -159,9 +159,9 @@ def publish_facebook_reel(video_url, description):
     )
 
     # Facebook сам завантажує відео за посиланням
-    _request("POST", upload_url, headers={"file_url": video_url})
+    _fb_step("upload", "POST", upload_url, headers={"file_url": video_url})
 
-    _request("POST", _graph_url(f"{page_id}/video_reels"), data={
+    _fb_step("finish", "POST", _graph_url(f"{page_id}/video_reels"), data={
         "upload_phase": "finish",
         "video_id": video_id,
         "video_state": "PUBLISHED",
@@ -169,3 +169,11 @@ def publish_facebook_reel(video_url, description):
     })
 
     return video_id, f"https://www.facebook.com/reel/{video_id}"
+
+
+def _fb_step(step, method, url, **kwargs):
+    """_request, але в тексті помилки видно, на якому кроці відмова."""
+    try:
+        return _request(method, url, **kwargs)
+    except MetaError as e:
+        raise MetaError(f"facebook {step}: {e}") from None
