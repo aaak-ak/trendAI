@@ -58,7 +58,7 @@ def ai_generate(request):
 
         tiktok_script = bundle["tiktok_script"]
 
-        telegram_post = generate_telegram_post(title)
+        telegram_post = bundle.get("telegram_post") or generate_telegram_post(title)
 
         if product:
 

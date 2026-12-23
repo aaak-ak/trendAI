@@ -506,6 +506,7 @@ CONTENT_BUNDLE_SCHEMA = {
             "items": {"type": "string"},
         },
         "tiktok_script": {"type": "string"},
+        "telegram_post": {"type": "string"},
         "video_hook": {"type": "string"},
         "video_benefits": {
             "type": "array",
@@ -514,7 +515,7 @@ CONTENT_BUNDLE_SCHEMA = {
     },
     "required": [
         "description", "hook", "hashtags", "tiktok_script",
-        "video_hook", "video_benefits",
+        "telegram_post", "video_hook", "video_benefits",
     ],
     "additionalProperties": False,
 }
@@ -618,6 +619,7 @@ def _template_bundle(title: str) -> dict:
             "hook": generate_hook(title),
             "hashtags": generate_hashtags(title),
             "tiktok_script": generate_scripts(title)[0],
+            "telegram_post": generate_telegram_post(title),
             # Порожні — Video Factory згенерує їх перед рендером відео
             "video_hook": "",
             "video_benefits": [],
@@ -646,6 +648,11 @@ def generate_content_bundle(title: str) -> dict:
     - "hook": one viral TikTok hook, one sentence
     - "hashtags": 10 TikTok hashtags, each starting with #. The product is sold on AliExpress: never mention Amazon, Temu, Shein, eBay or other marketplaces
     - "tiktok_script": one short TikTok marketing script, 5-8 short lines separated by newlines
+    - "telegram_post": a post for a Telegram deals channel in English, 4-7 short lines
+      separated by newlines: an emoji headline, one line about the problem it solves,
+      2-3 benefits each starting with ✅, and a last line ending with 👇.
+      Plain text only: no prices, no discounts, no links, no hashtags, no markdown.
+      Never mention Amazon, Temu, Shein, eBay or other marketplaces
     {VIDEO_TEXTS_INSTRUCTIONS}
     """
 
@@ -681,6 +688,12 @@ def generate_content_bundle(title: str) -> dict:
 
         # Тексти для відео необов'язкові: без них Video Factory
         # згенерує їх окремо перед рендером
+        # Пост для каналу необов'язковий: без нього — шаблон
+        bundle["telegram_post"] = (
+            _clean_telegram_post(data.get("telegram_post"))
+            or generate_telegram_post(title)
+        )
+
         bundle["video_hook"], bundle["video_benefits"] = _video_texts_from(data)
 
         return bundle
@@ -690,6 +703,34 @@ def generate_content_bundle(title: str) -> dict:
         print("CONTENT BUNDLE FALLBACK:", type(e).__name__, e)
 
         return _template_bundle(title)
+
+
+TELEGRAM_POST_MAX_CHARS = 1000
+
+# Рядки з цінами, знижками чи посиланнями в пост не потрапляють:
+# ціна на AliExpress змінюється, а посилання додає сам бот
+_TELEGRAM_FORBIDDEN_LINE = re.compile(
+    r"https?://|www\.|[$€£₴]|\d+\s*%|\b(usd|eur|uah|price|prices|discount|discounts|sale)\b",
+    re.IGNORECASE,
+)
+
+
+def _clean_telegram_post(text):
+    """Пост від AI для каналу: без цін, знижок і посилань. "" — якщо нічого не лишилось."""
+    lines = [
+        line.strip()
+        for line in str(text or "").splitlines()
+        if not _TELEGRAM_FORBIDDEN_LINE.search(line)
+    ]
+    post = "\n".join(lines).strip()
+
+    # Без порожніх рядків підряд
+    post = re.sub(r"\n{3,}", "\n\n", post)
+
+    if len(post) > TELEGRAM_POST_MAX_CHARS:
+        post = post[:TELEGRAM_POST_MAX_CHARS].rsplit("\n", 1)[0].strip()
+
+    return post
 
 
 def generate_telegram_post(title: str):

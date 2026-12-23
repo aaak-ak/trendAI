@@ -120,7 +120,7 @@ def generate_initial_content(product):
             product.title
         )
 
-        telegram_post = generate_telegram_post(
+        telegram_post = bundle.get("telegram_post") or generate_telegram_post(
             product.title
         )
 

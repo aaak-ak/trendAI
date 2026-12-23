@@ -205,3 +205,91 @@ def test_initial_content_uses_one_ai_request(ai):
 
     product.refresh_from_db()
     assert product.workflow_status == "READY"
+
+
+# ---------- Пост для Telegram-каналу від AI ----------
+
+AI_POST = (
+    "📱 Hands-free scrolling\n"
+    "Tired of holding your phone?\n"
+    "✅ Sticks to any flat surface\n"
+    "✅ Washable silicone\n"
+    "Grab yours below 👇"
+)
+
+
+def test_telegram_post_is_in_schema_and_prompt(ai):
+    ai.beta.messages.create.return_value = claude_reply(json.dumps(VALID_RESPONSE))
+
+    generate_content_bundle("x")
+
+    kwargs = ai.beta.messages.create.call_args.kwargs
+    schema = kwargs["output_config"]["format"]["schema"]
+    assert "telegram_post" in schema["required"]
+    prompt = kwargs["messages"][0]["content"]
+    assert '"telegram_post"' in prompt
+    assert "no prices" in prompt
+
+
+def test_bundle_returns_ai_telegram_post(ai):
+    data = dict(VALID_RESPONSE, telegram_post=AI_POST)
+    ai.beta.messages.create.return_value = claude_reply(json.dumps(data))
+
+    assert generate_content_bundle("x")["telegram_post"] == AI_POST
+
+
+@pytest.mark.parametrize("value", ["", "   ", None])
+def test_empty_telegram_post_falls_back_to_template(ai, value):
+    data = dict(VALID_RESPONSE, telegram_post=value)
+    ai.beta.messages.create.return_value = claude_reply(json.dumps(data))
+
+    post = generate_content_bundle("Mystery item")["telegram_post"]
+
+    assert "Mystery item" in post  # шаблон з назвою товару
+
+
+def test_template_bundle_has_telegram_post(ai):
+    ai.beta.messages.create.side_effect = anthropic.AnthropicError("down")
+
+    assert "Mystery item" in generate_content_bundle("Mystery item")["telegram_post"]
+
+
+@pytest.mark.parametrize("line", [
+    "Only $4.99 today!",
+    "Now 50% cheaper",
+    "Huge discount this week",
+    "Price drop alert",
+    "Order at https://aliexpress.com/item/1",
+    "See www.example.com",
+    "Just 120 UAH",
+])
+def test_telegram_post_drops_prices_and_links(ai, line):
+    data = dict(VALID_RESPONSE, telegram_post=f"📱 Great gadget\n{line}\n✅ Handy 👇")
+    ai.beta.messages.create.return_value = claude_reply(json.dumps(data))
+
+    post = generate_content_bundle("x")["telegram_post"]
+
+    assert post == "📱 Great gadget\n✅ Handy 👇"
+
+
+def test_telegram_post_length_limited(ai):
+    long_post = "\n".join(f"✅ Benefit number {i} is great" for i in range(200))
+    data = dict(VALID_RESPONSE, telegram_post=long_post)
+    ai.beta.messages.create.return_value = claude_reply(json.dumps(data))
+
+    post = generate_content_bundle("x")["telegram_post"]
+
+    assert 0 < len(post) <= services.TELEGRAM_POST_MAX_CHARS
+    assert post.endswith("is great")  # обрізано по рядку, не посередині
+
+
+@pytest.mark.django_db
+def test_initial_content_saves_ai_telegram_post(ai):
+    data = dict(VALID_RESPONSE, telegram_post=AI_POST)
+    ai.beta.messages.create.return_value = claude_reply(json.dumps(data))
+    product = Product.objects.create(title="Phone mat", price=5)
+
+    generate_initial_content(product)
+
+    assert all_calls(ai) == 1  # пост у тому самому запиті
+    assert Content.objects.get(product=product).telegram_post == AI_POST
