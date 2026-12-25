@@ -49,5 +49,4 @@ States used below: **implemented** → **tested** → **deployed** → **operati
 |---|---|---|
 | Legacy tables: `trends.*`, `campaigns.Campaign`, `product_engine.Content`, `Favorite` | Confusion, dead admin entries | Remove with a reviewed migration (needs approval) |
 | `DEFAULT_FILE_STORAGE` / `STATICFILES_STORAGE` deprecation warnings | Breaks on Django 5.1 | Move to `STORAGES` before a Django upgrade |
-| `README.md` is a CV, not project docs | New contributors lack an entry point | Link to `docs/` from the README |
 | `.env.example` missing | Harder local setup | Create from the variable list in `SECURITY_POLICY.md` |

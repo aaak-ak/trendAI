@@ -95,3 +95,9 @@ Languages
 English: B1
 
 Ukrainian: Native
+
+TrendAI Documentation
+
+- [Architecture](docs/ARCHITECTURE.md)
+- [Security Policy](docs/SECURITY_POLICY.md)
+- [Roadmap](docs/ROADMAP.md)
