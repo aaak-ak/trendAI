@@ -27,10 +27,11 @@ def make_item(product_id, commission="7.0%", volume="500",
               rating="97.0%", price="12.50", link=True):
     return {
         "product_id": product_id,
-        "title": f"Item {product_id}",
+        # Різні назви й фото: однакові вважалися б тим самим товаром
+        "title": f"Gadget model{product_id}",
         "price": price,
         "original_price": price,
-        "image": "https://img.example.com/x.jpg",
+        "image": f"https://img.example.com/S{product_id}.jpg",
         "url": "https://www.aliexpress.com/item/x.html",
         "promotion_link": (
             f"https://s.click.aliexpress.com/e/_{product_id}" if link else ""
@@ -124,6 +125,31 @@ def test_select_skips_existing_duplicates_and_no_link(db):
 
     assert ids == [103, 101]          # найкращий бал першим, без дублів
     assert errors == []
+
+
+def test_select_skips_same_product_from_other_sellers(db):
+    # Той самий виріб, інші продавці → інші product_id
+    Product.objects.bulk_create([Product(
+        title="Silicone Suction Phone Holder Mat Hands Free",
+        price=1, aliexpress_id="500",
+        image_url="https://ae01.alicdn.com/kf/Sabc123.jpg",
+    )])
+
+    same_title = dict(make_item(501), title="Silicone Suction Phone Holder Mat Hands-Free 2026")
+    same_photo = dict(make_item(502), image="https://ae-pic-a1.aliexpress-media.com/kf/Sabc123.jpg_220x220.jpg")
+    twin_a = dict(make_item(503, volume="9000"), title="Magnetic Cable Organizer Desk Clip")
+    twin_b = dict(make_item(504, volume="50"), title="Magnetic Cable Organizer Desk Clips")
+    other = make_item(505)
+
+    with mock.patch.object(
+        aliexpress_service, "search_products",
+        return_value=[same_title, same_photo, twin_a, twin_b, other],
+    ):
+        candidates, _ = pipeline.select_candidates(["a"], limit=5)
+
+    ids = [item["product_id"] for _, _, item in candidates]
+
+    assert ids == [503, 505]   # з пари схожих — кращий бал; схожих на старі немає
 
 
 def test_select_search_error_does_not_stop_other_keywords(db):

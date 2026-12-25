@@ -33,7 +33,7 @@ def _settings(settings):
 
 def make_product(title="Phone Mat", video=True, **kwargs):
     data = dict(title=title, price=5, affiliate_link=LINK,
-                image_url="https://img.example.com/p.jpg")
+                image_url=f"https://img.example.com/{title.replace(' ', '_')}.jpg")
     data.update(kwargs)
     product = Product.objects.bulk_create([Product(**data)])[0]
 
@@ -78,6 +78,31 @@ def test_storefront_lists_products_with_video(client):
     assert f"/{shown.pk}/" in html
     assert f"/products/{hidden.pk}/buy/" not in html
     assert "Privacy Policy" in html
+
+
+@pytest.mark.django_db
+def test_storefront_shows_similar_products_once(client):
+    # 243 і 244: той самий виріб від різних продавців
+    older = make_product("Silicone Suction Phone Holder Mat")
+    newer = make_product("Silicone Suction Phone Holder Mats Hands Free")
+
+    html = client.get("/").content.decode()
+
+    assert f"/products/{newer.pk}/buy/" in html
+    assert f"/products/{older.pk}/buy/" not in html
+    # Обидва номери працюють — старі відео не ламаються
+    assert client.get(f"/{older.pk}/").status_code == 200
+
+
+@pytest.mark.django_db
+def test_bio_hides_similar_to_found(client):
+    older = make_product("Silicone Suction Phone Holder Mat")
+    newer = make_product("Silicone Suction Phone Holder Mats Hands Free")
+
+    html = client.get(f"/instagram/?n={older.pk}").content.decode()
+
+    assert f"/products/{older.pk}/buy/?src=instagram" in html
+    assert f"/products/{newer.pk}/buy/" not in html
 
 
 @pytest.mark.django_db

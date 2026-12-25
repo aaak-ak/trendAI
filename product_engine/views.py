@@ -37,6 +37,22 @@ def public_products():
     )
 
 
+def public_list(limit, exclude_pk=None):
+    """
+    Свіжі товари для сітки на публічних сторінках, без схожих
+    (той самий виріб від різних продавців показується один раз).
+    Пошук за номером працює для всіх — старі відео не ламаються.
+    """
+    from product_engine.similarity import dedupe_products
+
+    products = public_products()
+
+    if exclude_pk:
+        products = products.exclude(pk=exclude_pk)
+
+    return dedupe_products(list(products[: limit * 2]))[:limit]
+
+
 def _find_by_number(query):
     """Товар за номером із відео («253» або «#253») або None."""
     query = (query or "").strip().lstrip("#")
@@ -72,7 +88,7 @@ def storefront(request):
         request,
         "product_engine/storefront.html",
         {
-            "products": public_products()[:PUBLIC_LIST_LIMIT],
+            "products": public_list(PUBLIC_LIST_LIMIT),
             "query": query,
             "not_found": not_found,
         },
@@ -125,9 +141,18 @@ def product_landing(request, pk):
             "video_url": _safe_video_url(video),
             "buy_url": buy_url,
             "src": src,
-            "more": public_products().exclude(pk=product.pk)[:LANDING_MORE_LIMIT],
+            "more": [
+                p for p in public_list(LANDING_MORE_LIMIT + 1, exclude_pk=product.pk)
+                if not _similar_to(product, p)
+            ][:LANDING_MORE_LIMIT],
         },
     )
+
+
+def _similar_to(product, other):
+    from product_engine.similarity import is_similar
+
+    return is_similar(product.title, product.image_url, other.title, other.image_url)
 
 
 def _count_view(request, product):
@@ -311,13 +336,11 @@ def bio_page(request, platform):
     found = _find_by_number(query) if query else None
     not_found = bool(query) and not found
 
-    products = public_products()
+    # Знайдений — окремою карткою зверху, у сітці не дублюється
+    products = public_list(BIO_PAGE_LIMIT, exclude_pk=found.pk if found else None)
 
     if found:
-        # Знайдений — окремою карткою зверху, у сітці не дублюється
-        products = products.exclude(pk=found.pk)
-
-    products = list(products[:BIO_PAGE_LIMIT])
+        products = [p for p in products if not _similar_to(found, p)]
 
     return render(
         request,

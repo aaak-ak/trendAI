@@ -139,7 +139,40 @@ def select_candidates(keywords, limit):
 
     candidates.sort(key=lambda candidate: candidate[0], reverse=True)
 
-    return candidates[:limit], errors
+    return _drop_similar(candidates, limit), errors
+
+
+SIMILAR_CHECK_RECENT = 1000
+
+
+def _drop_similar(candidates, limit):
+    """
+    Той самий виріб від різних продавців має різні product_id —
+    лишаємо найкращого (кандидати вже відсортовані) і пропускаємо
+    схожих на вже імпортовані товари.
+    """
+    from product_engine.similarity import has_similar
+
+    seen = list(
+        Product.objects.order_by("-id")
+        .values_list("title", "image_url")[:SIMILAR_CHECK_RECENT]
+    )
+    kept = []
+
+    for candidate in candidates:
+        item = candidate[2]
+        title, image = item.get("title"), item.get("image")
+
+        if has_similar(title, image, seen):
+            continue
+
+        kept.append(candidate)
+        seen.append((title, image))
+
+        if len(kept) >= limit:
+            break
+
+    return kept
 
 
 # ---------- Запуск ----------
