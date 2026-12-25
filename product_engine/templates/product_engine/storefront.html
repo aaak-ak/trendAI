@@ -1,0 +1,50 @@
+{% extends "product_engine/public_base.html" %}
+
+{% block content %}
+
+<div class="card-ai center">
+
+    <h1>Useful finds from AliExpress, picked daily</h1>
+
+    <p class="muted mt-1">Saw a product in our video? Enter its number:</p>
+
+    <form method="get" action="/" class="search mt-3">
+        <input
+            type="text"
+            name="n"
+            inputmode="numeric"
+            autocomplete="off"
+            placeholder="e.g. 253"
+            value="{{ query }}"
+            aria-label="Product number">
+        <button type="submit" class="btn-trend">Find</button>
+    </form>
+
+    {% if not_found %}
+        <p class="mt-3 error">Product {{ query }} not found. Check the number in the video.</p>
+    {% endif %}
+
+</div>
+
+<h2 class="mt-4">🔥 Latest finds</h2>
+
+<div class="grid mt-2">
+    {% for product in products %}
+        {% include "product_engine/_product_tile.html" %}
+    {% empty %}
+        <div class="card-ai center" style="grid-column:1/-1;">No products yet — check back soon!</div>
+    {% endfor %}
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+// На відео номер показано як «#253»: хтось введе tendai.site/#253 —
+// фрагмент не доходить до сервера, тож перенаправляємо тут
+(function () {
+    var n = (window.location.hash || "").replace("#", "");
+    if (/^\d{1,9}$/.test(n)) { window.location.replace("/" + n + "/"); }
+})();
+</script>
+{% endblock %}

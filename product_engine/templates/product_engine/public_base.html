@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}Trend.ai Deals{% endblock %}</title>
+    <meta name="description" content="{% block description %}Trending gadgets and useful finds from AliExpress, picked daily.{% endblock %}">
+    {% block meta %}{% endblock %}
+
+    <style>
+    *{margin:0;padding:0;box-sizing:border-box;}
+
+    body{
+        min-height:100vh;
+        background:
+            radial-gradient(circle at top left,#22d3ee26,transparent 40%),
+            radial-gradient(circle at bottom right,#84cc1626,transparent 40%),
+            #0f172a;
+        color:#f8fafc;
+        font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;
+        line-height:1.5;
+    }
+
+    a{color:#22d3ee;}
+
+    .wrap{max-width:720px;margin:0 auto;padding:16px;}
+
+    .topbar{
+        display:flex;align-items:center;justify-content:space-between;
+        padding:4px 0 16px;
+    }
+
+    .brand{
+        font-size:22px;font-weight:800;text-decoration:none;
+        background:linear-gradient(90deg,#22d3ee,#84cc16);
+        -webkit-background-clip:text;background-clip:text;color:transparent;
+    }
+
+    .card-ai{
+        background:rgba(30,41,59,.85);
+        border:1px solid rgba(148,163,184,.15);
+        border-radius:18px;
+        padding:18px;
+    }
+
+    .btn-trend{
+        display:block;width:100%;
+        padding:14px 18px;border:none;border-radius:14px;
+        background:linear-gradient(90deg,#22d3ee,#84cc16);
+        color:#0f172a;font-size:17px;font-weight:800;
+        text-align:center;text-decoration:none;cursor:pointer;
+    }
+
+    .btn-trend:active{transform:scale(.99);}
+
+    .search{display:flex;gap:8px;}
+
+    .search input{
+        flex:1;min-width:0;
+        padding:14px;border-radius:14px;
+        border:1px solid rgba(148,163,184,.3);
+        background:#0b1222;color:#f8fafc;font-size:18px;
+    }
+
+    .search .btn-trend{width:auto;}
+
+    .muted,.text-secondary{color:#94a3b8;}
+    .small{font-size:13px;}
+    .center,.text-center{text-align:center;}
+    .mt-1{margin-top:6px;}
+    .mt-2{margin-top:10px;}
+    .mt-3{margin-top:16px;}
+    .mt-4{margin-top:24px;}
+    .error{color:#f87171;}
+
+    .grid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;}
+    @media (min-width:640px){.grid{grid-template-columns:repeat(3,1fr);}}
+
+    .product-tile{
+        display:block;text-decoration:none;color:inherit;
+        background:rgba(30,41,59,.85);
+        border:1px solid rgba(148,163,184,.15);
+        border-radius:16px;overflow:hidden;
+    }
+
+    .product-tile.found{border:2px solid #84cc16;}
+
+    .product-tile img{width:100%;aspect-ratio:1;object-fit:cover;display:block;background:#1e293b;}
+
+    .product-tile .body{padding:10px;}
+
+    .number{font-size:20px;font-weight:800;color:#84cc16;}
+
+    .title-2{
+        font-size:14px;font-weight:600;
+        display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;
+    }
+
+    .footer{
+        margin:32px 0 16px;text-align:center;
+        color:#64748b;font-size:12px;
+    }
+
+    .footer a{color:#64748b;}
+
+    h1{font-size:26px;font-weight:800;line-height:1.25;}
+    h2{font-size:20px;font-weight:700;}
+    ul{padding-left:20px;}
+    </style>
+</head>
+
+<body>
+
+<div class="wrap">
+
+    <div class="topbar">
+        <a href="/" class="brand">Trend.ai Deals</a>
+        {% block topbar_right %}{% endblock %}
+    </div>
+
+    {% block content %}{% endblock %}
+
+    <div class="footer">
+        As an affiliate we may earn a commission from qualifying purchases —
+        it never changes your price.<br>
+        <a href="/privacy/">Privacy Policy</a>
+    </div>
+
+</div>
+
+{% block scripts %}{% endblock %}
+
+</body>
+</html>

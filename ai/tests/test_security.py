@@ -233,14 +233,31 @@ def test_health_check_public(client):
 
 @pytest.mark.django_db
 def test_home_public(client):
-    assert client.get("/").status_code == 200
-
-
-def test_product_detail_public(client, product):
-    response = client.get(f"/products/{product.pk}/")
+    # Публічна вітрина, без внутрішнього меню
+    response = client.get("/")
     assert response.status_code == 200
-    # кнопки керування не показуються анонімам
-    assert b"Mark as Published" not in response.content
+    assert b"/admin/" not in response.content
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize("path", ["/dashboard/", "/products/"])
+def test_dashboard_requires_login(client, path):
+    response = client.get(path)
+    assert response.status_code == 302
+    assert response.url.startswith(LOGIN_URL)
+
+
+def test_dashboard_for_logged_in(client, user, product):
+    client.force_login(user)
+    response = client.get("/dashboard/")
+    assert response.status_code == 200
+    assert product.title.encode() in response.content
+
+
+def test_product_detail_anonymous_goes_to_public_page(client, product):
+    response = client.get(f"/products/{product.pk}/")
+    assert response.status_code == 302
+    assert response.url == f"/{product.pk}/"
 
 
 def test_product_detail_shows_actions_for_logged_in(client, user, product):

@@ -111,8 +111,20 @@ def search_products(keyword, page=1, page_size=10, sort=None):
 
 def generate_initial_content(product):
     """
-    AI-контент для щойно імпортованого товару.
-    Один запит до GPT на товар (generate_content_bundle).
+    AI-контент для щойно імпортованого товару + статус READY.
+    Один запит до Claude на товар (generate_content_bundle).
+    """
+    create_content(product)
+
+    product.workflow_status = "READY"
+    product.save()
+
+
+def create_content(product):
+    """
+    Новий Content для товару: один запит до Claude, без нього — шаблони.
+    Content Hub, підписи й Telegram беруть найновіший запис, тож це
+    й «перегенерація» (дія в адмінці товарів).
     """
     try:
 
@@ -124,7 +136,7 @@ def generate_initial_content(product):
             product.title
         )
 
-        Content.objects.create(
+        return Content.objects.create(
             product=product,
             hook=bundle["hook"],
             problem_solution=bundle["description"],
@@ -147,7 +159,7 @@ def generate_initial_content(product):
             product.title
         )
 
-        Content.objects.create(
+        return Content.objects.create(
             product=product,
             hook=f"🔥 {product.title}",
             problem_solution=product.title,
@@ -156,9 +168,6 @@ def generate_initial_content(product):
             telegram_post=telegram_post,
             hashtags="#gadgets #deals #trendai",
         )
-
-    product.workflow_status = "READY"
-    product.save()
 
 
 def import_products(keyword, limit=10):

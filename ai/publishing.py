@@ -120,7 +120,9 @@ HASHTAG = re.compile(r"#\w+", re.UNICODE)
 
 
 def reel_caption(product):
-    """Хук + «Product #id — link in profile» + до META_MAX_HASHTAGS хештегів."""
+    """Хук + рядок товару (без «#») + до META_MAX_HASHTAGS хештегів."""
+    from product_engine.links import caption_line
+
     content = (
         Content.objects.filter(product=product)
         .order_by("-created_at", "-id")
@@ -133,7 +135,7 @@ def reel_caption(product):
 
     parts = [
         hook,
-        f"🛒 Product #{product.pk} — link in profile",
+        caption_line(product.pk),
         " ".join(hashtags),
     ]
     caption = "\n\n".join(part for part in parts if part)

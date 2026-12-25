@@ -82,6 +82,21 @@ def _request(method, url, headers=None, **kwargs):
     return data
 
 
+def check_page_token():
+    """
+    Легка перевірка токена сторінки (GET /me) для щоденного «пульсу».
+    → назва сторінки; помилка — MetaError (текст без токена).
+    """
+    data = _request("GET", _graph_url("me"), params={"fields": "id,name"})
+
+    page_id = str(getattr(settings, "META_PAGE_ID", "") or "")
+
+    if page_id and str(data.get("id")) != page_id:
+        raise MetaError("token belongs to another object, not META_PAGE_ID")
+
+    return data.get("name") or str(data.get("id") or "")
+
+
 # ---------- Instagram ----------
 
 def publish_instagram_reel(video_url, caption, poll_interval=None, timeout=None):

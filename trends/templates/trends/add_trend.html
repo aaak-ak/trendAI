@@ -1,9 +1,0 @@
-{% extends "product_engine/base.html" %}
-{% block content %}
-  <h2>Додати тренд</h2>
-  <form method="post">
-    {% csrf_token %}
-    {{ form.as_p }}
-    <button type="submit">Зберегти</button>
-  </form>
-{% endblock %}

@@ -153,6 +153,14 @@ def run_publish_due():
 
 
 @shared_task
+def run_daily_heartbeat():
+    """Celery Beat щоранку: стан системи власнику в Telegram (ai/heartbeat.py)."""
+    from ai.heartbeat import run_heartbeat
+
+    print(f"HEARTBEAT: sent={run_heartbeat()}")
+
+
+@shared_task
 def run_earnings_sync():
     """Кнопка «Sync now» на /ai/earnings/: лише синхронізація, без звіту."""
     from ai.earnings import sync_orders

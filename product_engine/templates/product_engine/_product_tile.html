@@ -1,0 +1,24 @@
+{# Плитка товару: фото й назва → сторінка товару, кнопка → одразу AliExpress #}
+<div class="product-tile{% if found and found.pk == product.pk %} found{% endif %}">
+
+    <a href="/{{ product.pk }}/{% if src %}?src={{ src }}{% endif %}" style="text-decoration:none;color:inherit;">
+        {% if product.image_url %}
+            <img src="{{ product.image_url }}" alt="{{ product.title }}" loading="lazy">
+        {% endif %}
+        <div class="body">
+            <div class="number">{{ product.pk }}</div>
+            <div class="title-2">{{ product.title }}</div>
+        </div>
+    </a>
+
+    <div class="body" style="padding-top:0;">
+        <a
+            href="{% url 'buy_product' product.pk %}{% if src %}?src={{ src }}{% endif %}"
+            class="btn-trend"
+            rel="nofollow sponsored"
+            style="font-size:14px;padding:10px;">
+            Check price
+        </a>
+    </div>
+
+</div>

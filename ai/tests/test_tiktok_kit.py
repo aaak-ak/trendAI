@@ -48,22 +48,32 @@ def content(product):
 
 # ---------- Підпис для TikTok ----------
 
-def test_tiktok_caption_has_hook_number_and_hashtags(content):
+def test_tiktok_caption_has_hook_number_and_hashtags(content, settings):
+    settings.SITE_URL = "https://www.tendai.site"
+    settings.SHORT_LINK_HOST = ""
     caption = content.tiktok_caption
 
     assert caption == (
         "Your wrist will thank you.\n\n"
-        f"🛒 Product #{content.product_id} — link in profile\n\n"
+        f"🛒 Product {content.product_id} → www.tendai.site/{content.product_id}"
+        " (link in bio)\n\n"
         "#watch #gadgets"
     )
 
 
-def test_tiktok_caption_without_hook_and_hashtags(product):
+def test_tiktok_caption_without_hook_and_hashtags(product, settings):
+    settings.SITE_URL = ""
+    settings.SHORT_LINK_HOST = ""
     content = Content(product=product, hook="", hashtags=None)
 
-    assert content.tiktok_caption == (
-        f"🛒 Product #{product.id} — link in profile"
-    )
+    assert content.tiktok_caption == f"🛒 Product {product.id} — link in bio"
+
+
+def test_product_number_is_never_a_hashtag(content):
+    # «#253» у соцмережах стає хештегом і веде в пошук, а не до товару
+    product_line = content.tiktok_caption.split("\n\n")[1]
+
+    assert "#" not in product_line
 
 
 # ---------- Посилання на завантаження ----------
@@ -100,7 +110,7 @@ def test_content_hub_bulk_form_does_not_wrap_cards(client, content):
     # Форма «Publish Selected» закривається до першої картки
     assert html.index("</form>") < html.index("Publish this product")
 
-    assert f"Product #{content.product_id} — link in profile" in html
+    assert f"Product {content.product_id} →" in html
     assert "Copy Caption" in html
 
 

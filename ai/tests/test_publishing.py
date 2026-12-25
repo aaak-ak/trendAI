@@ -247,7 +247,8 @@ def test_reel_caption():
     caption = publishing.reel_caption(product)
 
     assert caption.startswith("Your desk needs this")
-    assert f"🛒 Product #{product.pk} — link in profile" in caption
+    assert f"🛒 Product {product.pk} → " in caption
+    assert f"#{product.pk}" not in caption
     assert caption.endswith("#a #b #c #d #e")
 
 

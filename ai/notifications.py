@@ -13,6 +13,7 @@ import html
 
 from ai import telegram
 from ai.models import Content, Job, Video
+from product_engine.links import caption_line
 
 
 def notify_job_finished(job):
@@ -74,7 +75,7 @@ def _notify_video(job):
 
     caption = (
         content.tiktok_caption if content
-        else f"🛒 Product #{job.product_id} — link in profile"
+        else caption_line(job.product_id)
     )
 
     telegram.send_admin_video(video.video_file.url, caption)

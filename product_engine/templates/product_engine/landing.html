@@ -1,0 +1,58 @@
+{% extends "product_engine/public_base.html" %}
+
+{% block title %}{{ product.title|truncatechars:70 }} — Trend.ai Deals{% endblock %}
+{% block description %}{{ description|default:product.title|truncatechars:160 }}{% endblock %}
+
+{% block meta %}
+<meta property="og:title" content="{{ product.title|truncatechars:90 }}">
+<meta property="og:description" content="{{ description|default:product.title|truncatechars:160 }}">
+{% if product.image_url %}<meta property="og:image" content="{{ product.image_url }}">{% endif %}
+<meta name="robots" content="noindex">
+{% endblock %}
+
+{% block content %}
+
+<div class="card-ai">
+
+    {% if video_url %}
+        <video src="{{ video_url }}" controls playsinline muted preload="metadata"
+               {% if product.image_url %}poster="{{ product.image_url }}"{% endif %}
+               style="width:100%;max-height:70vh;border-radius:14px;background:#000;"></video>
+    {% elif product.image_url %}
+        <img src="{{ product.image_url }}" alt="{{ product.title }}"
+             style="width:100%;border-radius:14px;">
+    {% endif %}
+
+    <div class="number mt-3">{{ product.pk }}</div>
+    <h1 style="font-size:20px;">{{ product.title }}</h1>
+
+    {% if benefits %}
+        <ul class="mt-2" style="list-style:none;padding:0;">
+            {% for benefit in benefits %}
+                <li>✅ {{ benefit }}</li>
+            {% endfor %}
+        </ul>
+    {% endif %}
+
+    {% if description %}
+        <p class="muted mt-2">{{ description }}</p>
+    {% endif %}
+
+    <a href="{{ buy_url }}" class="btn-trend mt-3" rel="nofollow sponsored">
+        🛒 Check price on AliExpress
+    </a>
+
+    <p class="muted small center mt-2">Prices and stock change often — see the current price on AliExpress.</p>
+
+</div>
+
+{% if more %}
+<h2 class="mt-4">More finds</h2>
+<div class="grid mt-2">
+    {% for product in more %}
+        {% include "product_engine/_product_tile.html" %}
+    {% endfor %}
+</div>
+{% endif %}
+
+{% endblock %}

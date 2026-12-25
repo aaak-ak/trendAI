@@ -172,7 +172,7 @@ def test_video_job_sends_video_with_tiktok_caption(admin_chat, product, post):
     assert data["chat_id"] == "12345"
     assert data["video"] == VIDEO_URL
     assert "Look at this lamp" in data["caption"]
-    assert f"Product #{product.pk}" in data["caption"]
+    assert f"Product {product.pk}" in data["caption"]
     assert "#lamp" in data["caption"]
 
 

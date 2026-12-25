@@ -1,21 +1,15 @@
-import os
 import json
 import random
 import re
-import requests
-import textwrap
-import subprocess
 import contextlib
 import contextvars
 from pathlib import Path
 
 import anthropic
 from django.conf import settings
+from django.core.files import File
 
 from ai.models import Video
-from ai.models import Content
-from django.core.files import File
-from product_engine.models import ProductImage
 
 
 # --- Claude API ---
@@ -281,69 +275,6 @@ def generate_hashtags(title: str):
             "#deals",
             "#musthave",
             "#tech"
-        ]
-
-
-def generate_captions(title: str, count: int = 5):
-
-    try:
-
-        prompt = f"""
-        Create a short affiliate product description.
-
-        Product:
-        {title}
-
-        Write:
-        - 2-3 persuasive sentences
-        - highlight benefits
-        - suitable for affiliate marketing
-        """
-
-        result = ask_gpt(prompt)
-
-        return [
-            line.strip()
-            for line in result.split("\n")
-            if line.strip()
-        ]
-
-    except Exception:
-
-        return [
-            f"Trending product: {title}",
-            f"One of the most interesting gadgets this year.",
-            f"Affordable and practical solution.",
-            f"Perfect for everyday use.",
-            f"Popular product with growing demand."
-        ]
-
-
-def generate_hooks(title: str, count: int = 10):
-
-    try:
-
-        prompt = f"""
-        Create {count} viral marketing hooks for:
-        {title}
-        """
-
-        result = ask_gpt(prompt)
-
-        return [
-            line.strip()
-            for line in result.split("\n")
-            if line.strip()
-        ]
-
-    except Exception:
-
-        return [
-            f"You won't believe this gadget: {title}",
-            f"This product is going viral right now",
-            f"One of the smartest purchases this year",
-            f"Why is everyone buying this?",
-            f"This could solve a daily problem"
         ]
 
 
@@ -785,71 +716,6 @@ Discover why people are talking about it.
 
 👇👇👇
 """
-
-def download_product_image(product):
-
-    media_dir = Path("media/videos")
-    media_dir.mkdir(
-        parents=True,
-        exist_ok=True
-    )
-
-    image_path = media_dir / f"product_{product.id}.jpg"
-
-    response = requests.get(
-        product.image_url,
-        timeout=30
-    )
-
-    response.raise_for_status()
-
-    with open(image_path, "wb") as f:
-        f.write(response.content)
-
-    return image_path
-
-def create_video_from_image(image_path, product_id, title):
-
-    media_dir = Path("media/videos")
-
-    output_video = media_dir / f"product_{product_id}.mp4"
-
-    words = title.split()
-
-    safe_title = " ".join(words[:4])
-
-    command = [
-        "ffmpeg",
-        "-hide_banner",
-        "-loglevel", "error",
-        "-y",
-        "-loop", "1",
-        "-i", str(image_path),
-        "-t", "5",
-        "-vf",
-        (
-            "scale=1080:1920:"
-            "force_original_aspect_ratio=decrease,"
-            "pad=1080:1920:(ow-iw)/2:(oh-ih)/2,"
-            f"drawtext=text='{safe_title}':"
-            "fontcolor=white:"
-            "fontsize=48:"
-            "box=1:"
-            "boxcolor=black@0.5:"
-            "boxborderw=10:"
-            "x=(w-text_w)/2:"
-            "y=100"
-        ),
-        "-pix_fmt", "yuv420p",
-        str(output_video)
-    ]
-
-    subprocess.run(
-        command,
-        check=True
-    )
-
-    return output_video
 
 def create_video_from_gallery(product):
     """

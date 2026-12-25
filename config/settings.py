@@ -149,6 +149,11 @@ TELEGRAM_ADMIN_CHAT_ID = os.getenv("TELEGRAM_ADMIN_CHAT_ID", "")
 # кліки з каналу. SITE_URL="" — запасний варіант: напряму на AliExpress.
 SITE_URL = os.getenv("SITE_URL", "https://www.tendai.site").rstrip("/")
 
+# Хост для коротких посилань у підписах (www.tendai.site/253).
+# Порожній — береться з SITE_URL. Після переходу на постійний домен
+# досить змінити SITE_URL / SHORT_LINK_HOST.
+SHORT_LINK_HOST = os.getenv("SHORT_LINK_HOST", "").strip()
+
 # Пошта для запитів щодо даних на /privacy/ (публічна, лише в env —
 # не в репозиторії). Порожня — сторінка пропонує писати на сторінку Facebook.
 PRIVACY_CONTACT_EMAIL = os.getenv("PRIVACY_CONTACT_EMAIL", "").strip()
@@ -176,6 +181,9 @@ META_MAX_HASHTAGS = _env_int("META_MAX_HASHTAGS", 5)
 EARNINGS_REPORT_HOUR = _env_int("EARNINGS_REPORT_HOUR", 7)
 EARNINGS_SYNC_DAYS = _env_int("EARNINGS_SYNC_DAYS", 30)
 
+# Щоденний «пульс» системи в Telegram (після конвеєра, до першого слоту Reels)
+HEARTBEAT_HOUR = _env_int("HEARTBEAT_HOUR", 8)
+
 CELERY_TIMEZONE = "Europe/Kyiv"
 CELERY_BEAT_SCHEDULE = {
     "daily-pipeline": {
@@ -185,6 +193,10 @@ CELERY_BEAT_SCHEDULE = {
     "daily-earnings-report": {
         "task": "ai.tasks.run_daily_earnings_report",
         "schedule": crontab(hour=EARNINGS_REPORT_HOUR, minute=0),
+    },
+    "daily-heartbeat": {
+        "task": "ai.tasks.run_daily_heartbeat",
+        "schedule": crontab(hour=HEARTBEAT_HOUR, minute=0),
     },
     # Публікує Reels, чий слот настав (нічого не робить без META_AUTOPUBLISH)
     "publish-due-reels": {
@@ -227,7 +239,6 @@ INSTALLED_APPS = [
     'campaigns',
     'ai',
     'analytics',
-    'traffic',
     'trends',
 ]
 

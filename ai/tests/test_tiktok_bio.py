@@ -194,8 +194,10 @@ def test_tiktok_page_public_lists_products_with_video(client, with_video, db):
     html = response.content.decode()
 
     assert response.status_code == 200
-    assert f"#{with_video.pk}" in html
+    assert f'<div class="number">{with_video.pk}</div>' in html
     assert f"/products/{with_video.pk}/buy/?src=tiktok" in html
+    # Публічна сторінка без внутрішнього меню адмінки
+    assert "/admin/" not in html
     assert f"/products/{without_video.pk}/buy/" not in html
 
 

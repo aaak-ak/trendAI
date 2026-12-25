@@ -1,7 +1,7 @@
 from django.contrib import admin
 from product_engine.models import PlatformLink, Product
 from ai.models import Content
-from ai.services import generate_hooks, generate_captions, generate_scripts
+from django.contrib import messages
 from django.utils.html import format_html
 
 # Inline‑редагування контенту прямо всередині продукту
@@ -23,19 +23,29 @@ class PlatformLinkInline(admin.TabularInline):
         return False
 
 
-@admin.action(description="Згенерувати AI‑контент")
-def generate_ai_content(modeladmin, request, queryset):
-    for product in queryset:
-        hooks = generate_hooks(product.title, count=3)
-        captions = generate_captions(product.title, count=2)
-        scripts = generate_scripts(product.title, count=1)
+ADMIN_REGENERATE_LIMIT = 20
 
-        Content.objects.create(
-            product=product,
-            hook=hooks[0] if hooks else "",
-            problem_solution=captions[0] if captions else "",
-            cta=scripts[0] if scripts else "",
-        )
+
+@admin.action(description="Перегенерувати AI-контент (хук, опис, пост Telegram, тексти відео)")
+def generate_ai_content(modeladmin, request, queryset):
+    """
+    Один запит до Claude на товар (як в імпорті). Створює новий Content —
+    Content Hub, підписи й пост у Telegram беруть найновіший.
+    Ліміт — щоб випадково не витратити багато запитів за раз.
+    """
+    from ai.aliexpress_service import create_content
+
+    products = list(queryset[:ADMIN_REGENERATE_LIMIT])
+
+    for product in products:
+        create_content(product)
+
+    modeladmin.message_user(
+        request,
+        f"Згенеровано контент для {len(products)} товар(ів)"
+        + (f" (ліміт {ADMIN_REGENERATE_LIMIT} за раз)" if queryset.count() > len(products) else ""),
+        messages.SUCCESS,
+    )
 
 @admin.register(Product)
 class ProductAdmin(admin.ModelAdmin):

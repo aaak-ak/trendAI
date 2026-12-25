@@ -3,6 +3,7 @@ import requests
 from django.conf import settings
 from django.http import Http404
 from django.shortcuts import (render, get_object_or_404, redirect)
+from django.urls import reverse
 from django.contrib.auth.decorators import login_required
 from django.views.decorators.http import require_POST
 from rest_framework import viewsets
@@ -19,59 +20,162 @@ class ProductViewSet(viewsets.ModelViewSet):
     serializer_class = ProductSerializer
 
 
+PUBLIC_LIST_LIMIT = 60
+LANDING_MORE_LIMIT = 6
+
+
+def public_products():
+    """Товари для публічних сторінок: є готове відео й партнерське посилання."""
+    return (
+        Product.objects.filter(
+            videos__status="READY",
+            affiliate_link__isnull=False,
+        )
+        .exclude(affiliate_link="")
+        .distinct()
+        .order_by("-id")
+    )
+
+
+def _find_by_number(query):
+    """Товар за номером із відео («253» або «#253») або None."""
+    query = (query or "").strip().lstrip("#")
+
+    if not query.isdigit():
+        return None
+
+    return (
+        Product.objects.filter(pk=int(query))
+        .exclude(affiliate_link__isnull=True)
+        .exclude(affiliate_link="")
+        .first()
+    )
+
+
+def storefront(request):
+    """
+    Публічна головна (/): пошук за номером із відео + свіжі товари.
+    Знайдений номер → сторінка товару /<номер>/.
+    """
+    query = request.GET.get("n", "").strip().lstrip("#")
+    not_found = False
+
+    if query:
+        found = _find_by_number(query)
+
+        if found:
+            return redirect("product_landing", pk=found.pk)
+
+        not_found = True
+
+    return render(
+        request,
+        "product_engine/storefront.html",
+        {
+            "products": public_products()[:PUBLIC_LIST_LIMIT],
+            "query": query,
+            "not_found": not_found,
+        },
+    )
+
+
+def product_landing(request, pk):
+    """
+    Публічна сторінка товару за коротким посиланням (www.tendai.site/253):
+    відео, переваги, кнопка на AliExpress. Клік рахується на /buy/
+    з платформою з ?src= (без нього — "site").
+    """
+    product = _find_by_number(str(pk))
+
+    if not product:
+        raise Http404("Product not found")
+
+    from ai.models import Video
+    from analytics.tracking import known_platforms
+
+    src = request.GET.get("src", "").strip().lower()
+    src = src if src in known_platforms() else ""
+
+    content = (
+        Content.objects.filter(product=product)
+        .order_by("-created_at", "-id")
+        .first()
+    )
+
+    video = (
+        Video.objects.filter(product=product, status="READY")
+        .exclude(video_file="")
+        .order_by("-id")
+        .first()
+    )
+
+    buy_url = reverse("buy_product", args=[product.pk])
+    if src:
+        buy_url += f"?src={src}"
+
+    _count_view(request, product)
+
+    return render(
+        request,
+        "product_engine/landing.html",
+        {
+            "product": product,
+            "description": (content.problem_solution or "").strip() if content else "",
+            "benefits": content.video_benefit_list if content else [],
+            "video_url": _safe_video_url(video),
+            "buy_url": buy_url,
+            "src": src,
+            "more": public_products().exclude(pk=product.pk)[:LANDING_MORE_LIMIT],
+        },
+    )
+
+
+def _count_view(request, product):
+    """Перегляд сторінки товару (для CTR = кліки / перегляди); боти не рахуються."""
+    from django.db.models import F
+
+    from analytics.tracking import is_bot
+
+    try:
+        if is_bot(request.META.get("HTTP_USER_AGENT", "")):
+            return
+
+        analytics = (
+            Analytics.objects.filter(product=product).order_by("id").first()
+            or Analytics.objects.create(product=product)
+        )
+        Analytics.objects.filter(pk=analytics.pk).update(views=F("views") + 1)
+
+    except Exception as e:
+        print(f"VIEW COUNT ERROR (product {product.pk}): {type(e).__name__}: {e}")
+
+
+def _safe_video_url(video):
+    try:
+        return video.video_file.url if video and video.video_file else ""
+    except Exception:
+        return ""
+
+
+@login_required
 def home(request):
+    """Внутрішній дашборд (/dashboard/, /products/) — лише після входу."""
+    from django.db.models import Sum
 
-    products = Product.objects.all()
+    analytics_rows = list(Analytics.objects.values("clicks", "views"))
 
-    winner_products = Product.objects.filter(
-        workflow_status="WINNER"
-    )[:5]
-
-    products_count = Product.objects.count()
-
-    content_count = Content.objects.count()
-
-    winners_count = 0
-
-    total_clicks = 0
-
-    for product in products:
-
-        analytics = Analytics.objects.filter(
-            product=product
-        ).first()
-
-        if analytics:
-
-            total_clicks += analytics.clicks
-
-            ctr = 0
-
-            if analytics.views > 0:
-
-                ctr = (
-                    analytics.clicks /
-                    analytics.views
-                ) * 100
-
-            if ctr > 5:
-
-                winners_count += 1
+    winners_count = sum(
+        1 for row in analytics_rows
+        if row["views"] and row["clicks"] / row["views"] * 100 > 5
+    )
 
     context = {
-
-        "products": products,
-
-        "winner_products": winner_products,
-
-        "products_count": products_count,
-
-        "content_count": content_count,
-
+        "products": Product.objects.order_by("-id")[:200],
+        "winner_products": Product.objects.filter(workflow_status="WINNER")[:5],
+        "products_count": Product.objects.count(),
+        "content_count": Content.objects.count(),
         "winners_count": winners_count,
-
-        "total_clicks": total_clicks,
-
+        "total_clicks": Analytics.objects.aggregate(total=Sum("clicks"))["total"] or 0,
     }
 
     return render(
@@ -83,20 +187,16 @@ def home(request):
 
 def product_detail(request, pk):
 
+    # Публічно — сторінка товару для покупців; внутрішня картка — після входу
+    if not request.user.is_authenticated:
+        return redirect("product_landing", pk=pk)
+
     product = get_object_or_404(
         Product,
         pk=pk
     )
 
-    analytics, created = Analytics.objects.get_or_create(
-        product=product
-    )
-
-    analytics.views += 1
-
-    analytics.save(
-        update_fields=["views"]
-    )
+    # Перегляди власника не рахуються — лише покупців (product_landing)
 
     latest_content = Content.objects.filter(
         product=product
@@ -208,33 +308,16 @@ def bio_page(request, platform):
 
     query = request.GET.get("n", "").strip().lstrip("#")
 
-    products = list(
-        Product.objects.filter(
-            videos__status="READY",
-            affiliate_link__isnull=False,
-        )
-        .exclude(affiliate_link="")
-        .distinct()
-        .order_by("-id")[:BIO_PAGE_LIMIT]
-    )
+    found = _find_by_number(query) if query else None
+    not_found = bool(query) and not found
 
-    found = None
-    not_found = False
+    products = public_products()
 
-    if query:
+    if found:
+        # Знайдений — окремою карткою зверху, у сітці не дублюється
+        products = products.exclude(pk=found.pk)
 
-        if query.isdigit():
-            found = (
-                Product.objects.filter(pk=int(query))
-                .exclude(affiliate_link__isnull=True)
-                .exclude(affiliate_link="")
-                .first()
-            )
-
-        if found:
-            products = [found] + [p for p in products if p.pk != found.pk]
-        else:
-            not_found = True
+    products = list(products[:BIO_PAGE_LIMIT])
 
     return render(
         request,

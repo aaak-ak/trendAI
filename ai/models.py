@@ -50,13 +50,14 @@ class Content(models.Model):
     def tiktok_caption(self):
         """
         Готовий підпис для коротких відео (TikTok, Reels, Shorts):
-        хук, номер товару (= id) і хештеги. Посилання в підписах
-        зазвичай не клікаються, тому — «link in profile».
-        Властивість, а не поле: міграція не потрібна.
+        хук, номер товару (= id) з коротким посиланням і хештеги.
+        Номер без «#», інакше він стає хештегом. Властивість, а не поле.
         """
+        from product_engine.links import caption_line
+
         parts = [
             (self.hook or "").strip(),
-            f"🛒 Product #{self.product_id} — link in profile",
+            caption_line(self.product_id),
             (self.hashtags or "").strip(),
         ]
 
