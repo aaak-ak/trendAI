@@ -46,6 +46,10 @@ ALIEXPRESS_TRACKING_ID = os.getenv("ALIEXPRESS_TRACKING_ID")
 ALIEXPRESS_TIKTOK_TRACKING_ID = os.getenv(
     "ALIEXPRESS_TIKTOK_TRACKING_ID", "trendai_tiktok"
 )
+# Tracking ID для переходів із сайту без платформи (вітрина, короткі
+# посилання www.trendaideals.com/253 з підписів Reels). Порожній — такі
+# кліки йдуть на ALIEXPRESS_TRACKING_ID і в звітах рахуються як Telegram.
+ALIEXPRESS_SITE_TRACKING_ID = os.getenv("ALIEXPRESS_SITE_TRACKING_ID", "").strip()
 
 # Bio-сторінки для посилання в профілі: /<платформа>/ (напр. /instagram/).
 # Кожна платформа — свій Tracking ID, щоб у звітах AliExpress було видно,

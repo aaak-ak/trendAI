@@ -500,10 +500,23 @@ def ensure_tiktok_link(product):
     return link
 
 
+def platform_tracking_id(platform):
+    """
+    Tracking ID платформи: з BIO_PLATFORMS, а для "site" (переходи
+    з сайту без платформи) — ALIEXPRESS_SITE_TRACKING_ID. Інакше None.
+    """
+    if platform == "site":
+        return getattr(settings, "ALIEXPRESS_SITE_TRACKING_ID", "") or None
+
+    config = getattr(settings, "BIO_PLATFORMS", {}).get(platform) or {}
+
+    return config.get("tracking_id") or None
+
+
 def ensure_platform_link(product, platform):
     """
-    Посилання з Tracking ID платформи (BIO_PLATFORMS) — створюється
-    при першому кліку і зберігається в PlatformLink.
+    Посилання з Tracking ID платформи (BIO_PLATFORMS або "site") —
+    створюється при першому кліку і зберігається в PlatformLink.
     Помилки не ламають роботу: тоді «Buy» веде на звичайне посилання.
     """
     from product_engine.models import PlatformLink
@@ -517,8 +530,7 @@ def ensure_platform_link(product, platform):
     if existing:
         return existing
 
-    config = getattr(settings, "BIO_PLATFORMS", {}).get(platform) or {}
-    tracking_id = config.get("tracking_id")
+    tracking_id = platform_tracking_id(platform)
 
     if not product.aliexpress_id or not tracking_id:
         return None

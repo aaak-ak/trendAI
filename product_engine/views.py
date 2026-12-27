@@ -305,17 +305,25 @@ def _platform_link(product, source):
     """
     Посилання з Tracking ID платформи або None (тоді — звичайне).
     TikTok: готове Product.tiktok_link (створюється разом із відео).
-    Інші: створюється при першому кліку (ensure_platform_link).
+    Telegram: звичайне посилання (основний ALIEXPRESS_TRACKING_ID).
+    Bio-платформи: створюється при першому кліку (ensure_platform_link).
+    Решта (сайт, короткі посилання): ALIEXPRESS_SITE_TRACKING_ID, якщо задано.
     """
     if source == "tiktok":
         return product.tiktok_link
 
-    if source not in settings.BIO_PLATFORMS:
+    if source == "telegram":
         return None
 
     from ai.aliexpress_service import ensure_platform_link
 
-    return ensure_platform_link(product, source)
+    if source in settings.BIO_PLATFORMS:
+        return ensure_platform_link(product, source)
+
+    if getattr(settings, "ALIEXPRESS_SITE_TRACKING_ID", ""):
+        return ensure_platform_link(product, "site")
+
+    return None
 
 
 BIO_PAGE_LIMIT = 60

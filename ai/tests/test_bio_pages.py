@@ -196,3 +196,59 @@ def test_buy_unknown_source_uses_default_link(client, product):
 
     generate.assert_not_called()
     assert response.url == DEFAULT_LINK
+
+
+# ---------- Tracking ID сайту (вітрина, короткі посилання) ----------
+
+SITE_LINK = "https://s.click.aliexpress.com/e/_site"
+
+
+@pytest.mark.parametrize("query", ["", "?src=evil"])
+def test_buy_from_site_uses_site_tracking_id(client, settings, product, query):
+    settings.ALIEXPRESS_SITE_TRACKING_ID = "trendai_site"
+
+    with mock.patch.object(
+        aliexpress_service, "generate_promotion_link", return_value=SITE_LINK,
+    ) as generate:
+        response = client.get(f"/products/{product.pk}/buy/{query}")
+
+    generate.assert_called_once_with(
+        "https://www.aliexpress.com/item/7777.html", "trendai_site"
+    )
+    assert response.url == SITE_LINK
+    assert PlatformLink.objects.get(product=product, platform="site").url == SITE_LINK
+
+
+def test_buy_from_site_without_site_id_uses_default(client, settings, product):
+    settings.ALIEXPRESS_SITE_TRACKING_ID = ""
+
+    with mock.patch.object(
+        aliexpress_service, "generate_promotion_link"
+    ) as generate:
+        response = client.get(f"/products/{product.pk}/buy/")
+
+    generate.assert_not_called()
+    assert response.url == DEFAULT_LINK
+
+
+def test_buy_from_telegram_keeps_default_link(client, settings, product):
+    settings.ALIEXPRESS_SITE_TRACKING_ID = "trendai_site"
+
+    with mock.patch.object(
+        aliexpress_service, "generate_promotion_link"
+    ) as generate:
+        response = client.get(f"/products/{product.pk}/buy/?src=telegram")
+
+    generate.assert_not_called()
+    assert response.url == DEFAULT_LINK
+
+
+def test_buy_from_site_falls_back_when_api_fails(client, settings, product):
+    settings.ALIEXPRESS_SITE_TRACKING_ID = "trendai_site"
+
+    with mock.patch.object(
+        aliexpress_service, "generate_promotion_link", return_value=None
+    ):
+        response = client.get(f"/products/{product.pk}/buy/")
+
+    assert response.url == DEFAULT_LINK

@@ -100,6 +100,7 @@ def platform_for_tracking_id(tracking_id):
     known = {
         getattr(settings, "ALIEXPRESS_TRACKING_ID", None): "telegram",
         getattr(settings, "ALIEXPRESS_TIKTOK_TRACKING_ID", None): "tiktok",
+        getattr(settings, "ALIEXPRESS_SITE_TRACKING_ID", None): "site",
     }
 
     for platform, config in getattr(settings, "BIO_PLATFORMS", {}).items():

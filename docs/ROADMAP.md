@@ -24,7 +24,7 @@ States used below: **implemented** → **tested** → **deployed** → **operati
 | 1 | Finish domain move to `www.trendaideals.com` | Trust, one canonical address | Low | Live since 2026-12-27; left: apex → www forwarding, Meta privacy URL, bio/button links |
 | 2 | TikTok workflow | New traffic channel | Low (manual) | Videos and captions already arrive in the admin chat |
 | 3 | Conversion-driven selection | Pipeline favours products that actually sell | Medium | Needs 2–3 weeks of click and order data |
-| 4 | Per-channel tracking IDs | Revenue per channel | Low | Separate AliExpress tracking IDs per platform |
+| 4 | Per-channel tracking IDs | Revenue per channel | Low | Code done for Telegram, TikTok, Instagram, Facebook, YouTube and site; each ID must exist in AliExpress Portals; site ID is off until `ALIEXPRESS_SITE_TRACKING_ID` is set |
 | 5 | Costs and profit in the daily report | Real net profit | Low | AI and hosting costs vs. commissions |
 | 6 | YouTube Shorts | New channel | Medium | Needs Google app verification |
 | 7 | Meta System User token | Token not tied to a personal login | Low | Blocked: app ownership in the business portfolio |

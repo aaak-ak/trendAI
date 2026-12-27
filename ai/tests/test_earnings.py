@@ -96,6 +96,18 @@ def test_platform_for_tracking_id(tracking_id, platform):
     assert earnings.platform_for_tracking_id(tracking_id) == platform
 
 
+def test_site_tracking_id_maps_to_site(settings):
+    settings.ALIEXPRESS_SITE_TRACKING_ID = "trendai_site"
+
+    assert earnings.platform_for_tracking_id("trendai_site") == "site"
+
+
+def test_empty_site_tracking_id_is_not_matched(settings):
+    settings.ALIEXPRESS_SITE_TRACKING_ID = ""
+
+    assert earnings.platform_for_tracking_id("") == "other"
+
+
 def test_parse_order():
     data = earnings.parse_order(api_order())
 
