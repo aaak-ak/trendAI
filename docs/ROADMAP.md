@@ -25,7 +25,7 @@ States used below: **implemented** → **tested** → **deployed** → **operati
 | 2 | TikTok workflow | New traffic channel | Low (manual) | Videos and captions already arrive in the admin chat |
 | 3 | Conversion-driven selection | Pipeline favours products that actually sell | Medium | Needs 2–3 weeks of click and order data |
 | 4 | Per-channel tracking IDs | Revenue per channel | Low | Code done for Telegram, TikTok, Instagram, Facebook, YouTube and site; each ID must exist in AliExpress Portals; site ID is off until `ALIEXPRESS_SITE_TRACKING_ID` is set |
-| 5 | Costs and profit in the daily report | Real net profit | Low | AI and hosting costs vs. commissions |
+| 5 | Costs and profit in the daily report | Real net profit | Low | Implemented: AI cost per request (estimate from list prices) + `MONTHLY_FIXED_COSTS_USD`; AI history starts at deploy, so the first 30-day figures are partial |
 | 6 | YouTube Shorts | New channel | Medium | Needs Google app verification |
 | 7 | Meta System User token | Token not tied to a personal login | Low | Blocked: app ownership in the business portfolio |
 

@@ -293,7 +293,9 @@ def sync_orders(days=None, now=None):
 # ---------- Підсумки ----------
 
 def _money(value):
-    return f"${(value or Decimal('0')):.2f}"
+    value = value or Decimal("0")
+    sign = "−" if value < 0 else ""
+    return f"{sign}${abs(value):.2f}"
 
 
 def _totals(queryset):
@@ -452,6 +454,42 @@ def _platform_line(by_platform, key="orders"):
     )
 
 
+def _cost_lines(start, end, month, now=None):
+    """
+    Витрати вчора і прибуток за 30 днів. Комісія включає ще не нараховані
+    замовлення, тож прибуток — оцінка; окремо — з нарахованої комісії.
+    """
+    from ai.costs import ai_costs, fixed_costs, monthly_fixed_costs
+
+    day_ai = ai_costs(start, end)
+    month_ai = ai_costs(_since(30, now))
+    fixed_set = monthly_fixed_costs() > 0
+
+    fixed_day = (
+        f"постійні {_money(fixed_costs(1))}" if fixed_set else "постійні не задано"
+    )
+    calls = day_ai["calls"]
+    lines = [
+        f"🧾 Витрати вчора: AI {_money(day_ai['cost'])} ({calls} "
+        f"{uk_plural(calls, ('запит', 'запити', 'запитів'))}) · {fixed_day}"
+    ]
+
+    costs = month_ai["cost"] + fixed_costs(30)
+    lines.append(
+        f"💵 Прибуток 30 днів (оцінка): {_money(month['commission'] - costs)} "
+        f"= комісія {_money(month['commission'])} − витрати {_money(costs)}"
+    )
+    lines.append(
+        f"   з нарахованої комісії: {_money(month['settled'] - costs)}"
+    )
+
+    unpriced = day_ai["unpriced"]
+    if unpriced:
+        lines.append(f"⚠️ {unpriced} AI-запит(ів) без ціни моделі — не враховано")
+
+    return lines
+
+
 def build_report(now=None):
     """HTML-текст ранкового звіту для Telegram."""
     start, end = _yesterday_range(now)
@@ -481,6 +519,8 @@ def build_report(now=None):
             label = f"#{top[0]['product_id']} " if top[0]["product_id"] else ""
             title = html.escape((top[0]["title"] or "")[:50])
             lines.append(f"🏆 Топ: {label}{title} — {top[0]['orders']}")
+
+    lines.extend(_cost_lines(start, end, month, now))
 
     # Кліки людей учора і конверсія за 30 днів
     day_clicks = clicks_stats(start, end)

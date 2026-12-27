@@ -57,6 +57,7 @@ commissions. A multi-tenant SaaS is a later stage.
 - `ai.Job`: background job record (type, status, error)
 - `ai.Publication`: scheduled Reel per platform (status, attempts, URL)
 - `ai.AffiliateOrder`: synced AliExpress orders and commissions
+- `ai.AIUsage`: one row per Claude request (model, tokens, estimated USD cost from the price table in `ai/costs.py`; no prompt or answer text)
 - `analytics.Analytics`, `ClickEvent`, `Click`: views and clicks
 
 Legacy: `product_engine.Content`, `Favorite`, `trends.*`, `campaigns.Campaign`.
@@ -93,7 +94,7 @@ AliExpress API → Product → ai.Content (AI) → ai.Video (FFmpeg + music → 
    → Telegram channel post
    → Publication queue → Facebook Reel / Instagram Reel
 Caption "Product 253 → site/253" → landing page → /buy/ (click tracked) → AliExpress
-AliExpress orders → AffiliateOrder → 07:00 report
+AliExpress orders → AffiliateOrder → 07:00 report (with AI and fixed costs, estimated profit)
 ```
 
 ## Deployment

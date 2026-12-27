@@ -38,6 +38,7 @@ Names only. Values are never stored in the repository.
 | Cloudinary | `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET`, `VIDEO_MUSIC_CLOUDINARY_FOLDER`, `VIDEO_SHOW_PRICE` |
 | Telegram | `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID` (public channel), `TELEGRAM_ADMIN_CHAT_ID` (private reports) |
 | Meta | `META_AUTOPUBLISH`, `META_GRAPH_VERSION`, `META_PAGE_ID`, `META_IG_USER_ID`, `META_PAGE_ACCESS_TOKEN`, `META_PUBLISH_HOURS`, `META_MAX_HASHTAGS` |
+| Costs | `MONTHLY_FIXED_COSTS_USD` (hosting, storage, domain; not a secret) |
 | Schedule | `PIPELINE_ENABLED`, `PIPELINE_HOUR`, `PIPELINE_DAILY_COUNT`, `PIPELINE_KEYWORDS_PER_DAY`, `EARNINGS_REPORT_HOUR`, `EARNINGS_SYNC_DAYS`, `HEARTBEAT_HOUR` |
 
 On the host, set every variable on both the `web` and the `worker` service.

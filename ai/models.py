@@ -322,3 +322,24 @@ class AffiliateOrder(models.Model):
     @property
     def is_valid(self):
         return self.status != self.STATUS_INVALID
+
+
+class AIUsage(models.Model):
+    """
+    Один запит до AI-моделі: токени і оцінка вартості в USD за прайсом
+    з ai/costs.py. cost_usd порожній — ціна моделі невідома.
+    Текст запиту й відповіді не зберігається.
+    """
+    created_at = models.DateTimeField(auto_now_add=True, db_index=True)
+    model = models.CharField(max_length=100)
+    input_tokens = models.PositiveIntegerField(default=0)
+    output_tokens = models.PositiveIntegerField(default=0)
+    cache_read_tokens = models.PositiveIntegerField(default=0)
+    cache_write_tokens = models.PositiveIntegerField(default=0)
+    cost_usd = models.DecimalField(max_digits=10, decimal_places=6, blank=True, null=True)
+
+    class Meta:
+        ordering = ["-created_at", "-id"]
+
+    def __str__(self):
+        return f"{self.model} · {self.created_at:%d.%m %H:%M} · ${self.cost_usd or 0}"

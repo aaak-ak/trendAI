@@ -109,6 +109,10 @@ PIPELINE_DAILY_COUNT = _env_int("PIPELINE_DAILY_COUNT", 5)
 PIPELINE_KEYWORDS_PER_DAY = _env_int("PIPELINE_KEYWORDS_PER_DAY", 3)
 # Дешева модель для масової генерації; ручна генерація — AI_MODEL
 PIPELINE_AI_MODEL = os.getenv("PIPELINE_AI_MODEL", "claude-haiku-5-5")
+
+# Постійні витрати на місяць у USD (Railway, Cloudinary, домен…) для
+# ранкового звіту: прибуток = комісія − AI − постійні. Порожнє — 0.
+MONTHLY_FIXED_COSTS_USD = os.getenv("MONTHLY_FIXED_COSTS_USD", "")
 PIPELINE_MIN_PRICE = 3
 PIPELINE_MAX_PRICE = 60
 # Категорії для ротації (через кому в змінній PIPELINE_KEYWORDS).

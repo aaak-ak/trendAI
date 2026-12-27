@@ -72,18 +72,25 @@ def get_ai_client():
 
 
 def _create_message(**params):
+    from ai.costs import record_usage
+
     model = _model_override.get() or settings.AI_MODEL
     client = get_ai_client()
 
     if model in FALLBACK_CAPABLE_MODELS:
-        return client.beta.messages.create(
+        response = client.beta.messages.create(
             model=model,
             betas=["server-side-fallback-2026-07-01"],
             fallbacks="default",
             **params,
         )
+    else:
+        response = client.messages.create(model=model, **params)
 
-    return client.messages.create(model=model, **params)
+    # Токени і оцінка вартості (див. ai/costs.py); помилка не ламає запит
+    record_usage(response, model)
+
+    return response
 
 
 def _response_text(response) -> str:

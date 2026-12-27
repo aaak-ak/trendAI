@@ -1,5 +1,5 @@
 from django.contrib import admin
-from ai.models import AffiliateOrder, Content, Job, Publication
+from ai.models import AffiliateOrder, AIUsage, Content, Job, Publication
 
 
 @admin.register(Publication)
@@ -24,6 +24,21 @@ class AffiliateOrderAdmin(admin.ModelAdmin):
     search_fields = ("order_id", "product_title", "aliexpress_product_id")
     raw_id_fields = ("product",)
     readonly_fields = ("first_seen_at", "updated_at")
+
+
+@admin.register(AIUsage)
+class AIUsageAdmin(admin.ModelAdmin):
+    list_display = (
+        "created_at", "model", "input_tokens", "output_tokens", "cost_usd",
+    )
+    list_filter = ("model",)
+    date_hierarchy = "created_at"
+
+    def has_add_permission(self, request):
+        return False
+
+    def has_change_permission(self, request, obj=None):
+        return False
 
 
 @admin.register(Job)

@@ -259,7 +259,10 @@ def _order(key, platform, commission, when, status="Payment Completed", **kw):
 
 @pytest.mark.django_db
 def test_report_without_orders():
-    assert earnings.build_report(now=NOW) == "💰 Вчора: 0 замовлень"
+    lines = earnings.build_report(now=NOW).splitlines()
+
+    assert lines[0] == "💰 Вчора: 0 замовлень"
+    assert lines[1] == "🧾 Витрати вчора: AI $0.00 (0 запитів) · постійні не задано"
 
 
 @pytest.mark.django_db
@@ -287,7 +290,9 @@ def test_daily_report_sends_to_admin():
          mock.patch("ai.telegram.send_admin_message") as send:
         earnings.run_daily_report(now=NOW)
 
-    send.assert_called_once_with("💰 Вчора: 0 замовлень")
+    text = send.call_args.args[0]
+    send.assert_called_once()
+    assert text.startswith("💰 Вчора: 0 замовлень\n🧾 Витрати вчора")
 
 
 @pytest.mark.django_db
