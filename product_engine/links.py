@@ -1,7 +1,7 @@
 """
 Короткі посилання на товар і рядок товару для підписів до відео.
 
-- short_link(253) → "www.tendai.site/253" — легко ввести вручну;
+- short_link(253) → "www.trendaideals.com/253" — легко ввести вручну;
   веде на публічну сторінку товару (product_engine.views.product_landing).
 - caption_line(253) → рядок для підписів Reels / TikTok, БЕЗ «#»:
   у соцмережах «#253» стає хештегом і веде в пошук, а не до товару.
@@ -23,7 +23,7 @@ def short_link_host():
 
 
 def short_link(product_id):
-    """«www.tendai.site/253» або "" (якщо сайт не налаштовано)."""
+    """«www.trendaideals.com/253» або "" (якщо сайт не налаштовано)."""
     host = short_link_host()
 
     return f"{host}/{product_id}" if host and product_id else ""

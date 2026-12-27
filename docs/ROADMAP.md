@@ -21,7 +21,7 @@ States used below: **implemented** → **tested** → **deployed** → **operati
 
 | Priority | Item | Business value | Complexity | Notes |
 |---|---|---|---|---|
-| 1 | Permanent `.com` domain | Trust, shorter links, survives a domain loss | Low | DNS → host → `DJANGO_ALLOWED_HOSTS` → `SITE_URL` → redirect old domain → Meta privacy URL |
+| 1 | Finish domain move to `www.trendaideals.com` | Trust, one canonical address | Low | Live since 2026-12-27; left: apex → www forwarding, Meta privacy URL, bio/button links |
 | 2 | TikTok workflow | New traffic channel | Low (manual) | Videos and captions already arrive in the admin chat |
 | 3 | Conversion-driven selection | Pipeline favours products that actually sell | Medium | Needs 2–3 weeks of click and order data |
 | 4 | Per-channel tracking IDs | Revenue per channel | Low | Separate AliExpress tracking IDs per platform |
@@ -40,8 +40,8 @@ States used below: **implemented** → **tested** → **deployed** → **operati
 
 - Meta data access must be renewed before it expires (about every 90 days).
 - The admin shows times in UTC; the schedule runs in Europe/Kyiv (+2/+3 h).
-- The current domain is temporary; captions and bio links depend on
-  `SITE_URL` / `SHORT_LINK_HOST`.
+- The old domain `www.tendai.site` stays allowed so earlier Telegram links
+  keep working; keep it renewed until those posts no longer get clicks.
 
 ## Technical debt
 

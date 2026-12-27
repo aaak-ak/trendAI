@@ -147,9 +147,9 @@ TELEGRAM_ADMIN_CHAT_ID = os.getenv("TELEGRAM_ADMIN_CHAT_ID", "")
 # Публічна адреса сайту. Пости в Telegram-каналі ведуть через наш
 # редирект (<SITE_URL>/products/<id>/buy/?src=telegram) — так рахуються
 # кліки з каналу. SITE_URL="" — запасний варіант: напряму на AliExpress.
-SITE_URL = os.getenv("SITE_URL", "https://www.tendai.site").rstrip("/")
+SITE_URL = os.getenv("SITE_URL", "https://www.trendaideals.com").rstrip("/")
 
-# Хост для коротких посилань у підписах (www.tendai.site/253).
+# Хост для коротких посилань у підписах (www.trendaideals.com/253).
 # Порожній — береться з SITE_URL. Після переходу на постійний домен
 # досить змінити SITE_URL / SHORT_LINK_HOST.
 SHORT_LINK_HOST = os.getenv("SHORT_LINK_HOST", "").strip()

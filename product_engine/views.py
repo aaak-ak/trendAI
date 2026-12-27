@@ -97,7 +97,7 @@ def storefront(request):
 
 def product_landing(request, pk):
     """
-    Публічна сторінка товару за коротким посиланням (www.tendai.site/253):
+    Публічна сторінка товару за коротким посиланням (www.trendaideals.com/253):
     відео, переваги, кнопка на AliExpress. Клік рахується на /buy/
     з платформою з ?src= (без нього — "site").
     """
