@@ -21,10 +21,16 @@ from analytics.models import Analytics, ClickEvent
 SITE = "site"
 OTHER = "other"
 
+# "compatible;" — так підписуються сканери (Dataprovider, BuiltWith,
+# meta-webindexer…); сучасні браузери цього слова не мають.
+# "iPhone OS 13_2_3 … Version/13.0.3" — типовий UA емуляції iPhone
+# у Chrome DevTools / headless-скраперах: реальних iOS 13 у 2026 майже немає.
 BOT_PATTERN = re.compile(
     r"bot|crawl|spider|slurp|preview|facebookexternalhit|facebot|whatsapp|"
     r"skypeuripreview|vkshare|embedly|headless|python-requests|"
-    r"curl|wget|httpclient|okhttp|go-http",
+    r"curl|wget|httpclient|okhttp|go-http|"
+    r"compatible;|dataprovider|builtwith|webindexer|"
+    r"iPhone OS 13_2_3 like Mac OS X\).*Version/13\.0\.3",
     re.IGNORECASE,
 )
 

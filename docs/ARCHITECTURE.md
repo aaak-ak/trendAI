@@ -72,6 +72,7 @@ Legacy: `product_engine.Content`, `Favorite`, `trends.*`, `campaigns.Campaign`.
 | `/products/<id>/buy/` | public | Tracked redirect to the affiliate link |
 | `/privacy/` | public | Privacy policy and data deletion |
 | `/ping/` | public | Health check |
+| `/robots.txt` | public | Keeps crawlers off `/products/` (Buy redirects) and internal sections |
 | `/dashboard/` | login | Internal dashboard |
 | `/ai/content-hub/`, `/ai/jobs/`, `/ai/import-products/`, `/ai/earnings/` | login | Operations UI |
 | `/analytics/dashboard/` | login | Analytics |

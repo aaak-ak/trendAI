@@ -2,7 +2,7 @@ from django.contrib import admin
 from django.urls import path, include
 from django.conf import settings
 from django.conf.urls.static import static
-from django.http import JsonResponse
+from django.http import HttpResponse, JsonResponse
 from product_engine.views import (
     ProductViewSet,
     bio_page,
@@ -19,6 +19,25 @@ from trends.views import TrendViewSet, TrendCandidateViewSet
 def health_check(request):
     return JsonResponse({"status": "ok"})
 
+
+# Пошукові й соцмережеві роботи не ходять по кнопках «Buy» (/products/…/buy/)
+# і службових розділах — інакше вони створюють «кліки» без людей.
+# Вітрина, сторінки товарів (/253/) і bio-сторінки лишаються відкритими.
+ROBOTS_TXT = "\n".join([
+    "User-agent: *",
+    "Disallow: /products/",
+    "Disallow: /admin/",
+    "Disallow: /dashboard/",
+    "Disallow: /ai/",
+    "Disallow: /api/",
+    "Disallow: /analytics/",
+    "",
+])
+
+
+def robots_txt(request):
+    return HttpResponse(ROBOTS_TXT, content_type="text/plain")
+
 # Router для DRF
 router = routers.DefaultRouter()
 router.register(r'products', ProductViewSet)          # API: /api/products/
@@ -32,6 +51,7 @@ urlpatterns = [
     path("dashboard/", home, name="home"),             # внутрішній дашборд (вхід)
     path("products/", include("product_engine.urls")), # каталог продуктів
     path("ping/", health_check),                       # health endpoint
+    path("robots.txt", robots_txt),                    # правила для роботів
     path("privacy/", privacy_page, name="privacy"),    # Privacy Policy (Meta)
     path("admin/", admin.site.urls),                   # адмінка
     path("ai/", include(("ai.urls", "ai"), namespace="ai")),  # AI namespace

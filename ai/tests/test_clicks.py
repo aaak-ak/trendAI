@@ -130,6 +130,18 @@ def test_bot_click_marked_and_not_counted(client, product, ua):
     ("Mozilla/5.0 (compatible; Googlebot/2.1)", True),
     ("WhatsApp/2.24.1 A", True),
     ("python-requests/2.32", True),
+    # Реальні сканери з логів продакшну (27.12.2026)
+    ("Mozilla/5.0 (compatible; Dataprovider.com)", True),
+    ("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like "
+     "Gecko; compatible; BuiltWith/1.4; rb.gy/xprgqj) Chrome/159.0.0.0 Safari/537.36", True),
+    ("tphotobot/0.1 (+https://crawler.estidraft.com/bot)", True),
+    ("Mozilla/5.0 (iPhone; CPU iPhone OS 13_2_3 like Mac OS X) AppleWebKit/605.1.15 "
+     "(KHTML, like Gecko) Version/13.0.3 Mobile/15E148 Safari/604.1", True),
+    # Справжні браузери не чіпаємо
+    ("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like "
+     "Gecko) Chrome/157.0.0.0 Safari/537.36", False),
+    ("Mozilla/5.0 (iPhone; CPU iPhone OS 13_2_3 like Mac OS X) AppleWebKit/605.1.15 "
+     "(KHTML, like Gecko) Mobile/15E148 [FBAN/FBIOS;FBAV/480.0]", False),
 ])
 def test_is_bot(ua, bot):
     assert tracking.is_bot(ua) is bot
@@ -235,3 +247,15 @@ def test_platform_table_without_clicks_has_no_conversion(product):
     row = earnings.platform_table(30, now=NOW)["rows"][0]
 
     assert row["clicks"] == 0 and row["conversion"] is None
+
+
+def test_robots_txt_blocks_buy_links(client, settings):
+    settings.SECURE_SSL_REDIRECT = False
+    response = client.get("/robots.txt")
+    text = response.content.decode()
+
+    assert response.status_code == 200
+    assert response["Content-Type"].startswith("text/plain")
+    assert "Disallow: /products/" in text
+    # Вітрина і сторінки товарів (/253/) відкриті для пошуку
+    assert "Disallow: /\n" not in text
