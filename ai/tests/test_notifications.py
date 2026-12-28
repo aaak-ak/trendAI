@@ -253,3 +253,41 @@ def test_finished_job_triggers_notification(admin_chat, db):
 
     notify.assert_called_once()
     assert notify.call_args.args[0].pk == job.pk
+
+
+# ---------- Прев'ю посилання в каналі ----------
+
+@pytest.fixture
+def channel(monkeypatch):
+    monkeypatch.setenv("TELEGRAM_CHAT_ID", "@channel")
+
+
+@pytest.mark.django_db
+def test_channel_post_preview_uses_product_page(settings, channel, post):
+    import json
+
+    settings.SITE_URL = "https://www.trendaideals.com"
+    product = Product.objects.create(title="Gap Filler", price=3)
+
+    telegram.publish_product(product)
+
+    data = post.call_args.args[1]
+    assert json.loads(data["link_preview_options"]) == {
+        "url": f"https://www.trendaideals.com/{product.pk}/",
+        "prefer_large_media": True,
+    }
+    # Кнопка, як і раніше, веде через редирект, що рахує кліки
+    assert f"/products/{product.pk}/buy/?src=telegram" in data["text"]
+
+
+@pytest.mark.django_db
+def test_channel_post_without_site_url_has_no_preview_override(settings, channel, post):
+    settings.SITE_URL = ""
+    product = Product.objects.create(
+        title="Gap Filler", price=3,
+        affiliate_link="https://s.click.aliexpress.com/e/_x",
+    )
+
+    telegram.publish_product(product)
+
+    assert "link_preview_options" not in post.call_args.args[1]

@@ -11,6 +11,7 @@ Telegram: пости в канал і особисті сповіщення вл
 кидається TelegramError (виклики з views/notifications її перехоплюють).
 """
 import html
+import json
 import os
 
 import requests
@@ -79,21 +80,44 @@ def channel_link(product):
     return product.affiliate_link or ""
 
 
-def send_message(text, chat_id=None):
+def preview_url(product):
+    """
+    Сторінка товару на нашому сайті для прев'ю посилання в пості
+    (англійська назва, опис і фото з OG-тегів). Без цього Telegram іде
+    за редиректом /buy/ на AliExpress і показує картку мовою свого
+    сервера (напр. нідерландською). Порожній SITE_URL — None.
+    """
+    site_url = getattr(settings, "SITE_URL", "")
+
+    if site_url and product.pk:
+        return f"{site_url}/{product.pk}/"
+
+    return None
+
+
+def send_message(text, chat_id=None, preview_url=None):
     chat_id = chat_id or os.getenv("TELEGRAM_CHAT_ID")
 
     if not chat_id:
         raise TelegramError("TELEGRAM_CHAT_ID is not set")
 
-    _post("sendMessage", {
+    data = {
         "chat_id": chat_id,
         "text": text,
         "parse_mode": "HTML",
-    })
+    }
+
+    if preview_url:
+        data["link_preview_options"] = json.dumps({
+            "url": preview_url,
+            "prefer_large_media": True,
+        })
+
+    _post("sendMessage", data)
 
 
 def publish_product(product):
-    send_message(build_product_message(product))
+    send_message(build_product_message(product), preview_url=preview_url(product))
 
     product.workflow_status = "PUBLISHED"
     product.save(update_fields=["workflow_status"])

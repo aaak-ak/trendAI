@@ -25,12 +25,12 @@ from .services import (
 from product_engine.models import Product
 
 
-def send_to_telegram(message):
+def send_to_telegram(message, preview_url=None):
     """HTML-пост у канал; помилка пишеться в лог і не ламає сторінку."""
     from ai.telegram import TelegramError, send_message
 
     try:
-        send_message(message)
+        send_message(message, preview_url=preview_url)
 
     except (TelegramError, requests.RequestException) as e:
         print("TELEGRAM ERROR:", e)
@@ -253,8 +253,11 @@ def publish_content(request, product_id):
     )
 
     from ai.telegram import build_product_message
+    from ai.telegram import preview_url as telegram_preview_url
 
-    send_to_telegram(build_product_message(product))
+    send_to_telegram(
+        build_product_message(product), preview_url=telegram_preview_url(product)
+    )
 
     product.workflow_status = "PUBLISHED"
 
@@ -278,12 +281,16 @@ def bulk_publish(request):
     )
 
     from ai.telegram import build_product_message
+    from ai.telegram import preview_url as telegram_preview_url
 
     for product in products:
 
         print("PUBLISHING:", product.id, product.title)
 
-        send_to_telegram(build_product_message(product))
+        send_to_telegram(
+            build_product_message(product),
+            preview_url=telegram_preview_url(product),
+        )
 
         print("SENT:", product.id)
 
