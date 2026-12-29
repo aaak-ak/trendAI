@@ -1,10 +1,11 @@
 import os
 import requests
 from django.conf import settings
-from django.http import Http404
+from django.http import Http404, HttpResponse
 from django.shortcuts import (render, get_object_or_404, redirect)
 from django.urls import reverse
 from django.contrib.auth.decorators import login_required
+from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_POST
 from rest_framework import viewsets
 from ai.models import Content
@@ -132,6 +133,15 @@ def product_landing(request, pk):
     if src:
         buy_url += f"?src={src}"
 
+    from product_engine.offers import active_offers
+
+    offers = active_offers(product)
+
+    for offer in offers:
+        offer["track_url"] = reverse("offer_click", args=[product.pk, offer["merchant"]])
+        if src:
+            offer["track_url"] += f"?src={src}"
+
     _count_view(request, product)
 
     return render(
@@ -143,6 +153,8 @@ def product_landing(request, pk):
             "benefits": content.video_benefit_list if content else [],
             "video_url": _safe_video_url(video),
             "buy_url": buy_url,
+            "offers": offers,
+            "has_amazon": any(o["merchant"] == "amazon" for o in offers),
             "src": src,
             "more": [
                 p for p in public_list(LANDING_MORE_LIMIT + 1, exclude_pk=product.pk)
@@ -305,6 +317,27 @@ def buy_product(request, pk):
     return redirect(
         link or product.affiliate_link
     )
+
+
+@csrf_exempt
+@require_POST
+def offer_click(request, pk, merchant):
+    """
+    Лічильник кліку по кнопці іншого магазину (Amazon, eBay…).
+    Кнопка веде прямо в магазин, а сторінка надсилає сюди
+    navigator.sendBeacon — посилання магазину не підміняється.
+    """
+    from analytics.tracking import record_click
+    from product_engine.models import ProductOffer
+
+    product = get_object_or_404(Product, pk=pk)
+
+    if merchant not in dict(ProductOffer.MERCHANTS):
+        raise Http404("Unknown store")
+
+    record_click(request, product, request.GET.get("src", ""), merchant=merchant)
+
+    return HttpResponse(status=204)
 
 
 def _platform_link(product, source):

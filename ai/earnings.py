@@ -372,6 +372,11 @@ def clicks_stats(since, until=None):
             .annotate(clicks=Count("id"))
             .order_by("-clicks", "platform")
         ),
+        "by_merchant": list(
+            clicks.values("merchant")
+            .annotate(clicks=Count("id"))
+            .order_by("-clicks", "merchant")
+        ),
     }
 
 
@@ -441,6 +446,15 @@ def _yesterday_range(now=None):
     today = (now or timezone.now()).astimezone(KYIV_TZ).date()
     start = datetime.combine(today - timedelta(days=1), datetime.min.time(), KYIV_TZ)
     return start, start + timedelta(days=1)
+
+
+MERCHANT_NAMES = {
+    "aliexpress": "AliExpress",
+    "amazon": "Amazon",
+    "ebay": "eBay",
+    "walmart": "Walmart",
+    "temu": "Temu",
+}
 
 
 def platform_name(platform):
@@ -533,6 +547,15 @@ def build_report(now=None):
             f"{uk_plural(day_clicks['people'], ('людина', 'людини', 'людей'))}"
             f" ({_platform_line(day_clicks['by_platform'], key='clicks')})"
         )
+
+        merchants = day_clicks["by_merchant"]
+
+        # Лише коли є кліки не тільки на AliExpress (Amazon, eBay…)
+        if any(row["merchant"] != "aliexpress" for row in merchants):
+            lines.append("🛍 Магазини: " + " · ".join(
+                f"{MERCHANT_NAMES.get(row['merchant'], row['merchant'])} {row['clicks']}"
+                for row in merchants
+            ))
 
     month_clicks = clicks_stats(_since(30, now))["clicks"]
     month_conversion = conversion(month["orders"], month_clicks)

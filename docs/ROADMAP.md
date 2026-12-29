@@ -22,6 +22,7 @@ States used below: **implemented** → **tested** → **deployed** → **operati
 | Priority | Item | Business value | Complexity | Notes |
 |---|---|---|---|---|
 | 1 | Finish domain move to `www.trendaideals.com` | Trust, one canonical address | Low | Live since 2026-12-27; left: apex → www forwarding, Meta privacy URL, bio/button links |
+| 1a | Multi-store offers (Phase 1) | Buyers who distrust AliExpress can buy on Amazon/eBay | Low | Implemented: manual Amazon/eBay links per product, store buttons, per-store clicks. Amazon Associates `trendaideals-20` pending 3 sales by ~2027-06-27. Next: eBay Browse API auto-matching, then Amazon Creators API (needs 10 sales / 30 days) |
 | 2 | TikTok workflow | New traffic channel | Low (manual) | Videos and captions already arrive in the admin chat |
 | 3 | Conversion-driven selection | Pipeline favours products that actually sell | Medium | Needs 2–3 weeks of click and order data |
 | 4 | Per-channel tracking IDs | Revenue per channel | Low | Code done for Telegram, TikTok, Instagram, Facebook, YouTube and site; each ID must exist in AliExpress Portals; site ID is off until `ALIEXPRESS_SITE_TRACKING_ID` is set |

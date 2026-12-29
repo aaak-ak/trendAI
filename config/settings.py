@@ -192,6 +192,10 @@ SITE_URL = os.getenv("SITE_URL", "https://www.trendaideals.com").rstrip("/")
 # досить змінити SITE_URL / SHORT_LINK_HOST.
 SHORT_LINK_HOST = os.getenv("SHORT_LINK_HOST", "").strip()
 
+# Amazon Associates (US): наш тег у посиланнях (публічний, не секрет).
+# Задано — повні посилання amazon.com в адмінці мають містити tag=<тег>.
+AMAZON_ASSOCIATE_TAG = os.getenv("AMAZON_ASSOCIATE_TAG", "trendaideals-20").strip()
+
 # Публічне посилання на Telegram-канал (https://t.me/…) для кнопки
 # «Get daily deals» на сайті. Порожнє — кнопки немає.
 TELEGRAM_CHANNEL_URL = os.getenv("TELEGRAM_CHANNEL_URL", "").strip()

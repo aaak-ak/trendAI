@@ -68,7 +68,7 @@ def visitor_hash(ip, user_agent, day=None):
     return hashlib.sha256(raw.encode()).hexdigest()
 
 
-def record_click(request, product, source=None):
+def record_click(request, product, source=None, merchant="aliexpress"):
     """ClickEvent або None (помилка лише пишеться в лог)."""
     try:
         user_agent = request.META.get("HTTP_USER_AGENT", "")
@@ -77,6 +77,7 @@ def record_click(request, product, source=None):
         event = ClickEvent.objects.create(
             product=product,
             platform=platform_from_source(source),
+            merchant=merchant,
             is_bot=bot,
             visitor_hash=visitor_hash(client_ip(request), user_agent),
             user_agent=user_agent[:300],

@@ -7,7 +7,6 @@
 <meta property="og:title" content="{{ product.title|truncatechars:90 }}">
 <meta property="og:description" content="{{ description|default:product.title|truncatechars:160 }}">
 {% if product.image_url %}<meta property="og:image" content="{{ product.image_url }}">{% endif %}
-<meta name="robots" content="noindex">
 {% endblock %}
 
 {% block content %}
@@ -42,6 +41,17 @@
         🛒 Check price on AliExpress
     </a>
 
+    {% for offer in offers %}
+        <a href="{{ offer.url }}" class="btn-offer mt-2" rel="nofollow sponsored noopener"
+           target="_blank" data-track="{{ offer.track_url }}">
+            {{ offer.label }}
+        </a>
+    {% endfor %}
+
+    {% if has_amazon %}
+        <p class="muted small center mt-2">As an Amazon Associate I earn from qualifying purchases.</p>
+    {% endif %}
+
     <p class="muted small center mt-2">Prices and stock change often — see the current price on AliExpress.</p>
 
 </div>
@@ -55,4 +65,17 @@
 </div>
 {% endif %}
 
+{% endblock %}
+
+{% block scripts %}
+{% if offers %}
+<script>
+// Клік по кнопці магазину рахується окремим запитом — посилання не змінюється
+document.querySelectorAll("[data-track]").forEach(function (link) {
+    link.addEventListener("click", function () {
+        if (navigator.sendBeacon) { navigator.sendBeacon(link.dataset.track); }
+    });
+});
+</script>
+{% endif %}
 {% endblock %}

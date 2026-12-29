@@ -36,6 +36,8 @@ class ClickEvent(models.Model):
     )
     # tiktok / instagram / facebook / youtube / telegram / site / other
     platform = models.CharField(max_length=30, db_index=True)
+    # Магазин, куди пішов клік: aliexpress / amazon / ebay / …
+    merchant = models.CharField(max_length=20, default="aliexpress", db_index=True)
     is_bot = models.BooleanField(default=False, db_index=True)
     visitor_hash = models.CharField(max_length=64, blank=True, default="")
     user_agent = models.CharField(max_length=300, blank=True, default="")

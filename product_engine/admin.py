@@ -1,5 +1,5 @@
 from django.contrib import admin
-from product_engine.models import PlatformLink, Product
+from product_engine.models import PlatformLink, Product, ProductOffer
 from ai.models import Content
 from django.contrib import messages
 from django.utils.html import format_html
@@ -21,6 +21,15 @@ class PlatformLinkInline(admin.TabularInline):
 
     def has_add_permission(self, request, obj=None):
         return False
+
+
+# Той самий товар в інших магазинах: посилання вставляється вручну
+# (Amazon — з панелі SiteStripe на сторінці товару, з нашим тегом)
+class ProductOfferInline(admin.TabularInline):
+    model = ProductOffer
+    extra = 1
+    fields = ("merchant", "url", "is_active", "created_at")
+    readonly_fields = ("created_at",)
 
 
 ADMIN_REGENERATE_LIMIT = 20
@@ -86,7 +95,7 @@ class ProductAdmin(admin.ModelAdmin):
         "etsy_id",
     )
 
-    inlines = [ContentInline, PlatformLinkInline]
+    inlines = [ContentInline, ProductOfferInline, PlatformLinkInline]
 
     actions = [generate_ai_content]
 

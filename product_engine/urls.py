@@ -7,4 +7,5 @@ urlpatterns = [
     path("<int:pk>/published/", views.mark_published, name="mark_published"),
     path("<int:pk>/winner/", views.mark_winner, name="mark_winner"),
     path("<int:pk>/buy/", views.buy_product, name="buy_product"),
+    path("<int:pk>/go/<slug:merchant>/", views.offer_click, name="offer_click"),
 ]

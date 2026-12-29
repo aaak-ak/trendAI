@@ -58,6 +58,8 @@ commissions. A multi-tenant SaaS is a later stage.
 - `ai.Job`: background job record (type, status, error)
 - `ai.Publication`: scheduled Reel per platform (status, attempts, URL)
 - `ai.AffiliateOrder`: synced AliExpress orders and commissions
+- `product_engine.ProductOffer`: the same product in another store (Amazon, eBay, Walmart, Temu): link added by hand in the admin, https and store domain only, Amazon links must carry `AMAZON_ASSOCIATE_TAG`
+- `analytics.ClickEvent.merchant`: which store a click went to (`aliexpress` by default)
 - `ai.AIUsage`: one row per Claude request (model, tokens, estimated USD cost from the price table in `ai/costs.py`; no prompt or answer text)
 - `analytics.Analytics`, `ClickEvent`, `Click`: views and clicks
 
@@ -71,6 +73,7 @@ Legacy: `product_engine.Content`, `Favorite`, `trends.*`, `campaigns.Campaign`.
 | `/<id>/` | public | Product landing page (the short link used in captions) |
 | `/tiktok/` `/instagram/` `/facebook/` `/youtube/` | public | Bio pages per platform |
 | `/products/<id>/buy/` | public | Tracked redirect to the affiliate link |
+| `/products/<id>/go/<store>/` | public, POST | Click counter for other-store buttons (sent with `navigator.sendBeacon`; the button links straight to the store) |
 | `/privacy/` | public | Privacy policy and data deletion |
 | `/ping/` | public | Health check |
 | `/robots.txt` | public | Keeps crawlers off `/products/` (Buy redirects) and internal sections; points to the sitemap |

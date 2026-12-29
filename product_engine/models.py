@@ -143,3 +143,62 @@ class ProductImage(models.Model):
 
     def __str__(self):
         return f"{self.product.title} Image"
+
+
+class ProductOffer(models.Model):
+    """
+    Той самий товар в іншому магазині (Amazon, eBay…): партнерське
+    посилання, яке власник додає в адмінці (поки немає API магазину).
+    На сторінці товару — додаткова кнопка поруч з AliExpress.
+    """
+    AMAZON = "amazon"
+    EBAY = "ebay"
+    WALMART = "walmart"
+    TEMU = "temu"
+
+    MERCHANTS = [
+        (AMAZON, "Amazon"),
+        (EBAY, "eBay"),
+        (WALMART, "Walmart"),
+        (TEMU, "Temu"),
+    ]
+
+    # Дозволені домени посилань кожного магазину (лише https)
+    HOSTS = {
+        AMAZON: ("amazon.com", "amzn.to", "amzn.com"),
+        EBAY: ("ebay.com", "ebay.us"),
+        WALMART: ("walmart.com",),
+        TEMU: ("temu.com",),
+    }
+
+    product = models.ForeignKey(
+        Product,
+        on_delete=models.CASCADE,
+        related_name="offers",
+    )
+    merchant = models.CharField(max_length=20, choices=MERCHANTS)
+    url = models.URLField(max_length=2048)
+    is_active = models.BooleanField(default=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=["product", "merchant"],
+                name="unique_product_merchant_offer",
+            )
+        ]
+        ordering = ["merchant"]
+
+    def __str__(self):
+        return f"{self.product_id} · {self.get_merchant_display()}"
+
+    def clean(self):
+        from django.core.exceptions import ValidationError
+
+        from product_engine.offers import offer_url_error
+
+        error = offer_url_error(self.merchant, self.url)
+
+        if error:
+            raise ValidationError({"url": error})
