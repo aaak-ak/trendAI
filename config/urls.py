@@ -23,20 +23,50 @@ def health_check(request):
 # Пошукові й соцмережеві роботи не ходять по кнопках «Buy» (/products/…/buy/)
 # і службових розділах — інакше вони створюють «кліки» без людей.
 # Вітрина, сторінки товарів (/253/) і bio-сторінки лишаються відкритими.
-ROBOTS_TXT = "\n".join([
-    "User-agent: *",
-    "Disallow: /products/",
-    "Disallow: /admin/",
-    "Disallow: /dashboard/",
-    "Disallow: /ai/",
-    "Disallow: /api/",
-    "Disallow: /analytics/",
-    "",
-])
+ROBOTS_DISALLOW = [
+    "/products/", "/admin/", "/dashboard/", "/ai/", "/api/", "/analytics/",
+]
+
+
+def _site_root(request):
+    return settings.SITE_URL or request.build_absolute_uri("/").rstrip("/")
 
 
 def robots_txt(request):
-    return HttpResponse(ROBOTS_TXT, content_type="text/plain")
+    lines = ["User-agent: *"]
+    lines += [f"Disallow: {path}" for path in ROBOTS_DISALLOW]
+    lines += ["", f"Sitemap: {_site_root(request)}/sitemap.xml", ""]
+
+    return HttpResponse("\n".join(lines), content_type="text/plain")
+
+
+SITEMAP_LIMIT = 5000
+
+
+def sitemap_xml(request):
+    """
+    Карта сайту для пошуковиків: вітрина, bio-сторінки й сторінки
+    товарів (/253/) — лише ті, що показуються публічно (є відео).
+    """
+    from xml.sax.saxutils import escape
+
+    from product_engine.views import public_products
+
+    root = _site_root(request)
+    paths = ["/"] + [f"/{platform}/" for platform in settings.BIO_PLATFORMS]
+    paths += [
+        f"/{pk}/"
+        for pk in public_products().values_list("pk", flat=True)[:SITEMAP_LIMIT]
+    ]
+
+    body = "".join(f"<url><loc>{escape(root + path)}</loc></url>" for path in paths)
+    xml = (
+        '<?xml version="1.0" encoding="UTF-8"?>'
+        '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'
+        f"{body}</urlset>"
+    )
+
+    return HttpResponse(xml, content_type="application/xml")
 
 # Router для DRF
 router = routers.DefaultRouter()
@@ -52,6 +82,7 @@ urlpatterns = [
     path("products/", include("product_engine.urls")), # каталог продуктів
     path("ping/", health_check),                       # health endpoint
     path("robots.txt", robots_txt),                    # правила для роботів
+    path("sitemap.xml", sitemap_xml),                  # карта сайту (Google)
     path("privacy/", privacy_page, name="privacy"),    # Privacy Policy (Meta)
     path("admin/", admin.site.urls),                   # адмінка
     path("ai/", include(("ai.urls", "ai"), namespace="ai")),  # AI namespace

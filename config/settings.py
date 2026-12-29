@@ -162,6 +162,10 @@ SITE_URL = os.getenv("SITE_URL", "https://www.trendaideals.com").rstrip("/")
 # досить змінити SITE_URL / SHORT_LINK_HOST.
 SHORT_LINK_HOST = os.getenv("SHORT_LINK_HOST", "").strip()
 
+# Публічне посилання на Telegram-канал (https://t.me/…) для кнопки
+# «Get daily deals» на сайті. Порожнє — кнопки немає.
+TELEGRAM_CHANNEL_URL = os.getenv("TELEGRAM_CHANNEL_URL", "").strip()
+
 # Пошта для запитів щодо даних на /privacy/ (публічна, лише в env —
 # не в репозиторії). Порожня — сторінка пропонує писати на сторінку Facebook.
 PRIVACY_CONTACT_EMAIL = os.getenv("PRIVACY_CONTACT_EMAIL", "").strip()
@@ -287,6 +291,7 @@ TEMPLATES = [
                 'django.template.context_processors.request',
                 'django.contrib.auth.context_processors.auth',
                 'django.contrib.messages.context_processors.messages',
+                'product_engine.context_processors.public_site',
             ],
         },
     },

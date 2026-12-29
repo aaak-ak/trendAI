@@ -106,6 +106,11 @@
     h1{font-size:26px;font-weight:800;line-height:1.25;}
     h2{font-size:20px;font-weight:700;}
     ul{padding-left:20px;}
+    .tg-join{margin-top:28px;padding:16px;border-radius:14px;background:#eef6fc;
+        display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;}
+    .tg-join-text{font-weight:700;}
+    .tg-join-btn{background:#229ED9;color:#fff;text-decoration:none;font-weight:700;
+        padding:10px 16px;border-radius:10px;white-space:nowrap;}
     </style>
 </head>
 
@@ -119,6 +124,15 @@
     </div>
 
     {% block content %}{% endblock %}
+
+    {% if telegram_channel_url %}
+    <div class="tg-join">
+        <div class="tg-join-text">📬 New finds every day</div>
+        <a href="{{ telegram_channel_url }}" class="tg-join-btn" target="_blank" rel="noopener">
+            Join us on Telegram
+        </a>
+    </div>
+    {% endif %}
 
     <div class="footer">
         As an affiliate we may earn a commission from qualifying purchases —
