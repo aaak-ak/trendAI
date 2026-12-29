@@ -4,6 +4,7 @@
 1. Категорії дня — ротація зі списку PIPELINE_KEYWORDS.
 2. Пошук найпродаваніших товарів AliExpress у кожній категорії.
 3. Відбір: бал за комісію, продажі й рейтинг; товари, що вже є в базі,
+   і невдалі за назвою (запчастини, чужі бренди, одяг — quality.py)
    пропускаються.
 4. Топ-N: імпорт (AI-контент на дешевій моделі PIPELINE_AI_MODEL),
    публікація в Telegram, задача на відео + посилання TikTok.
@@ -95,6 +96,7 @@ def select_candidates(keywords, limit):
     кандидати — до limit елементів (бал, категорія, item), найкращі першими.
     """
     from ai.aliexpress_service import search_products
+    from product_engine.quality import is_blocked
 
     seen = set()
     candidates = []
@@ -126,6 +128,7 @@ def select_candidates(keywords, limit):
                 not item.get("promotion_link")
                 or product_id in existing
                 or product_id in seen
+                or is_blocked(item.get("title"))
             ):
                 continue
 

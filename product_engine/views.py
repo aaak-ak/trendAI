@@ -43,6 +43,7 @@ def public_list(limit, exclude_pk=None):
     (той самий виріб від різних продавців показується один раз).
     Пошук за номером працює для всіх — старі відео не ламаються.
     """
+    from product_engine.quality import is_blocked
     from product_engine.similarity import dedupe_products
 
     products = public_products()
@@ -50,7 +51,9 @@ def public_list(limit, exclude_pk=None):
     if exclude_pk:
         products = products.exclude(pk=exclude_pk)
 
-    return dedupe_products(list(products[: limit * 2]))[:limit]
+    shown = [p for p in products[: limit * 3] if not is_blocked(p.title)]
+
+    return dedupe_products(shown)[:limit]
 
 
 def _find_by_number(query):

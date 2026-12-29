@@ -34,7 +34,7 @@ commissions. A multi-tenant SaaS is a later stage.
 
 | Module | What it does |
 |---|---|
-| `ai/pipeline.py` | Daily run: pick keywords → search AliExpress → score → drop similar products → import → content → video → publish |
+| `ai/pipeline.py` | Daily run: pick keywords → search AliExpress → drop blocked titles → score → drop similar products → import → content → video → publish |
 | `ai/aliexpress_service.py` | AliExpress import and `create_content()` (one AI request, template fallback) |
 | `ai/services.py` | Anthropic client, content bundle schema, Telegram post cleanup |
 | `ai/video_factory.py` | Scene plan + FFmpeg command for 9:16 videos |
@@ -46,6 +46,7 @@ commissions. A multi-tenant SaaS is a later stage.
 | `ai/heartbeat.py` | Daily status message to the admin chat |
 | `product_engine/links.py` | Short link and caption line (`site/253`) |
 | `product_engine/similarity.py` | Title/image similarity used by the pipeline and public pages |
+| `product_engine/quality.py` | Title blocklist (`PIPELINE_BLOCKED_WORDS`: spare parts, licensed characters, sized clothing, ad-restricted items); the pipeline skips them, storefront and sitemap hide them, `/<id>/` still opens |
 | `analytics/tracking.py` | Platform (`src`) detection and click counting |
 
 ## Data model (main tables)

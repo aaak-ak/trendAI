@@ -50,13 +50,15 @@ def sitemap_xml(request):
     """
     from xml.sax.saxutils import escape
 
+    from product_engine.quality import is_blocked
     from product_engine.views import public_products
 
     root = _site_root(request)
     paths = ["/"] + [f"/{platform}/" for platform in settings.BIO_PLATFORMS]
     paths += [
         f"/{pk}/"
-        for pk in public_products().values_list("pk", flat=True)[:SITEMAP_LIMIT]
+        for pk, title in public_products().values_list("pk", "title")[:SITEMAP_LIMIT]
+        if not is_blocked(title)
     ]
 
     body = "".join(f"<url><loc>{escape(root + path)}</loc></url>" for path in paths)

@@ -128,6 +128,36 @@ PIPELINE_KEYWORDS = [
     if keyword.strip()
 ]
 
+# Слова в назві, через які товар не береться в пайплайн і не показується
+# на вітрині (product_engine/quality.py). Ціле слово/фраза, без регістру.
+# Додаткові — через кому в PIPELINE_BLOCKED_WORDS_EXTRA.
+PIPELINE_BLOCKED_WORDS = [
+    # Запчастини й ремонт: не купують з коротких відео
+    "motherboard", "mainboard", "logic board", "flex cable", "screen assembly",
+    "lcd screen", "digitizer", "spare part", "spare parts", "repair part",
+    "replacement part", "replacement parts", "component", "components",
+    # Чужі бренди й персонажі: ризик підробки і блокування в Meta
+    "official merch", "merch", "anime", "cosplay", "cartoon character",
+    "pokemon", "disney", "marvel", "hello kitty", "sanrio", "kuromi",
+    "naruto", "one piece", "genshin", "tamagotchi", "love and deepspace",
+    "harry potter", "barbie", "minecraft", "spiderman", "spider-man",
+    # Одяг з розмірами й підліткове: повернення, чутлива тематика
+    "pajama", "pajamas", "pyjama", "dress", "skirt", "lingerie", "underwear",
+    "bra", "bikini", "swimsuit", "leggings", "hoodie", "t-shirt", "teenage",
+    "teen", "girls clothing", "boys clothing",
+    # Не для англомовної аудиторії
+    "chinese songs", "dj mp3", "mp3 songs", "new songs",
+    # Заборонене або ризиковане в рекламі
+    "vape", "e-cigarette", "sexy", "adult toy", "erotic", "stun gun",
+    "pepper spray", "taser", "self defense", "weight loss", "slimming",
+    "fat burning",
+]
+PIPELINE_BLOCKED_WORDS += [
+    word.strip().lower()
+    for word in os.getenv("PIPELINE_BLOCKED_WORDS_EXTRA", "").split(",")
+    if word.strip()
+]
+
 # Video Factory (ai/video_factory.py): вертикальні відео для TikTok,
 # Instagram/Facebook Reels і YouTube Shorts.
 # Ціна у відео застаріває (відео живе місяцями, ціна AliExpress — ні),
