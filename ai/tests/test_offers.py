@@ -172,3 +172,29 @@ def test_admin_offer_checkbox_has_clear_label(admin_client, product):
 
     assert response.status_code == 200
     assert "Показувати на сайті" in response.content.decode()
+
+
+def test_admin_search_by_product_number(admin_client, product):
+    other = Product.objects.create(title=f"Item number {product.pk}", price=1)
+
+    for term in (str(product.pk), f"#{product.pk}"):
+        response = admin_client.get("/admin/product_engine/product/", {"q": term})
+        ids = [p.pk for p in response.context["cl"].result_list]
+        assert ids == [product.pk]
+
+    assert other.pk != product.pk
+
+
+def test_admin_amazon_filter(admin_client, product):
+    plain = Product.objects.create(title="No offer", price=1)
+    ProductOffer.objects.create(
+        product=product, merchant="amazon",
+        url="https://www.amazon.com/dp/B000000000?tag=trendaideals-20",
+    )
+
+    yes = admin_client.get("/admin/product_engine/product/", {"amazon": "yes"})
+    no = admin_client.get("/admin/product_engine/product/", {"amazon": "no"})
+
+    assert [p.pk for p in yes.context["cl"].result_list] == [product.pk]
+    assert product.pk not in [p.pk for p in no.context["cl"].result_list]
+    assert plain.pk in [p.pk for p in no.context["cl"].result_list]

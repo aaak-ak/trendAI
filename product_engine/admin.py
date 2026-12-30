@@ -1,4 +1,5 @@
 from django.contrib import admin
+from django.db.models import Exists, OuterRef
 from product_engine.models import PlatformLink, Product, ProductOffer
 from ai.models import Content
 from django.contrib import messages
@@ -69,9 +70,25 @@ def generate_ai_content(modeladmin, request, queryset):
         messages.SUCCESS,
     )
 
+class AmazonOfferFilter(admin.SimpleListFilter):
+    title = "Amazon"
+    parameter_name = "amazon"
+
+    def lookups(self, request, model_admin):
+        return (("yes", "Є кнопка Amazon"), ("no", "Немає кнопки Amazon"))
+
+    def queryset(self, request, queryset):
+        if self.value() == "yes":
+            return queryset.filter(amazon_offer=True)
+        if self.value() == "no":
+            return queryset.filter(amazon_offer=False)
+        return queryset
+
+
 @admin.register(Product)
 class ProductAdmin(admin.ModelAdmin):
     list_display = (
+        "id",
         "product_image",
         "title",
         "platform",
@@ -80,7 +97,10 @@ class ProductAdmin(admin.ModelAdmin):
         "aliexpress_id",
         "workflow_status",
         "has_content",
+        "has_amazon",
     )
+
+    list_display_links = ("id", "title")
 
     list_editable = (
         "price",
@@ -96,9 +116,35 @@ class ProductAdmin(admin.ModelAdmin):
     list_filter = (
         "platform",
         "workflow_status",
+        AmazonOfferFilter,
     )
 
     ordering = ("-id",)
+
+    search_help_text = "Номер товару (266), назва, AliExpress ID або ASIN."
+
+    def get_queryset(self, request):
+        return super().get_queryset(request).annotate(
+            amazon_offer=Exists(
+                ProductOffer.objects.filter(
+                    product=OuterRef("pk"), merchant=ProductOffer.AMAZON, is_active=True
+                )
+            )
+        )
+
+    def get_search_results(self, request, queryset, search_term):
+        # Номер товару з сайту (/266/ або #266) — точний збіг за ID;
+        # довгі числа — це AliExpress ID, їх шукає звичайний пошук
+        number = search_term.strip().lstrip("#").strip("/")
+
+        if number.isdigit() and len(number) <= 7:
+            return queryset.filter(pk=int(number)), False
+
+        return super().get_search_results(request, queryset, search_term)
+
+    @admin.display(boolean=True, description="Amazon", ordering="amazon_offer")
+    def has_amazon(self, obj):
+        return getattr(obj, "amazon_offer", False)
 
     readonly_fields = (
         "affiliate_link",
