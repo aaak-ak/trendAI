@@ -142,6 +142,20 @@ def run_daily_earnings_report():
 
 
 @shared_task
+def run_reel_insights():
+    """Celery Beat щоранку: статистика Reels з Meta (ai/insights.py)."""
+    from ai.insights import sync_reel_insights
+
+    try:
+        stats = sync_reel_insights()
+    except Exception as e:
+        print(f"REEL INSIGHTS ERROR: {type(e).__name__}: {e}")
+        return
+
+    print(f"REEL INSIGHTS: {stats}")
+
+
+@shared_task
 def run_publish_due():
     """Celery Beat кожні 10 хв: Reels, чий слот настав (META_AUTOPUBLISH)."""
     from ai.publishing import publish_due

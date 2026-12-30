@@ -343,3 +343,36 @@ class AIUsage(models.Model):
 
     def __str__(self):
         return f"{self.model} · {self.created_at:%d.%m %H:%M} · ${self.cost_usd or 0}"
+
+
+class ReelInsight(models.Model):
+    """
+    Статистика опублікованого Reels з Meta Graph API (за весь час поста),
+    оновлюється щоранку (ai/insights.py). None — Meta не віддала метрику.
+    """
+    publication = models.OneToOneField(
+        Publication, on_delete=models.CASCADE, related_name="insight"
+    )
+    views = models.PositiveIntegerField(blank=True, null=True)
+    reach = models.PositiveIntegerField(blank=True, null=True)
+    likes = models.PositiveIntegerField(blank=True, null=True)
+    comments = models.PositiveIntegerField(blank=True, null=True)
+    shares = models.PositiveIntegerField(blank=True, null=True)
+    saves = models.PositiveIntegerField(blank=True, null=True)
+    # Середній і загальний час перегляду, мілісекунди
+    avg_watch_ms = models.PositiveIntegerField(blank=True, null=True)
+    total_watch_ms = models.BigIntegerField(blank=True, null=True)
+
+    raw = models.JSONField(default=dict, blank=True)
+    error = models.CharField(max_length=300, blank=True, default="")
+    fetched_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["-fetched_at"]
+
+    def __str__(self):
+        return f"{self.publication} · {self.views or 0} views"
+
+    @property
+    def avg_watch_seconds(self):
+        return round(self.avg_watch_ms / 1000, 1) if self.avg_watch_ms else None

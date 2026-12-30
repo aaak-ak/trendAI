@@ -504,6 +504,42 @@ def _cost_lines(start, end, month, now=None):
     return lines
 
 
+def _reels_lines(now=None):
+    """Статистика Reels за 7 днів (дані Meta, не оцінки)."""
+    from ai.insights import reels_summary
+
+    try:
+        summary = reels_summary(days=7, now=now)
+    except Exception as e:
+        return [f"⚠️ Статистика Reels: {type(e).__name__}"]
+
+    lines = []
+
+    if summary["reels"]:
+        line = (
+            f"🎬 Reels за 7 днів: {summary['reels']} · "
+            f"{summary['views']} переглядів"
+        )
+        if summary["avg_watch_seconds"] is not None:
+            line += f" · сер. перегляд {summary['avg_watch_seconds']} с"
+        lines.append(line)
+
+        top = summary["top"]
+        if top and top.views:
+            lines.append(
+                f"   Топ: #{top.publication.product_id} "
+                f"({platform_name(top.publication.platform)}) — {top.views}"
+            )
+
+    if summary["errors"]:
+        lines.append(
+            f"⚠️ Статистика Reels недоступна для {summary['errors']}: "
+            f"{html.escape(summary['last_error'][:120])}"
+        )
+
+    return lines
+
+
 def build_report(now=None):
     """HTML-текст ранкового звіту для Telegram."""
     start, end = _yesterday_range(now)
@@ -535,6 +571,7 @@ def build_report(now=None):
             lines.append(f"🏆 Топ: {label}{title} — {top[0]['orders']}")
 
     lines.extend(_cost_lines(start, end, month, now))
+    lines.extend(_reels_lines(now))
 
     # Кліки людей учора і конверсія за 30 днів
     day_clicks = clicks_stats(start, end)

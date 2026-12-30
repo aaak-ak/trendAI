@@ -227,6 +227,12 @@ META_MAX_HASHTAGS = _env_int("META_MAX_HASHTAGS", 5)
 EARNINGS_REPORT_HOUR = _env_int("EARNINGS_REPORT_HOUR", 7)
 EARNINGS_SYNC_DAYS = _env_int("EARNINGS_SYNC_DAYS", 30)
 
+# Статистика Reels з Meta (ai/insights.py): щоранку перед звітом,
+# для Reels за останні INSIGHTS_DAYS днів
+INSIGHTS_HOUR = _env_int("INSIGHTS_HOUR", 6)
+INSIGHTS_MINUTE = _env_int("INSIGHTS_MINUTE", 40)
+INSIGHTS_DAYS = _env_int("INSIGHTS_DAYS", 30)
+
 # Щоденний «пульс» системи в Telegram (після конвеєра, до першого слоту Reels)
 HEARTBEAT_HOUR = _env_int("HEARTBEAT_HOUR", 8)
 
@@ -239,6 +245,10 @@ CELERY_BEAT_SCHEDULE = {
     "daily-earnings-report": {
         "task": "ai.tasks.run_daily_earnings_report",
         "schedule": crontab(hour=EARNINGS_REPORT_HOUR, minute=0),
+    },
+    "daily-reel-insights": {
+        "task": "ai.tasks.run_reel_insights",
+        "schedule": crontab(hour=INSIGHTS_HOUR, minute=INSIGHTS_MINUTE),
     },
     "daily-heartbeat": {
         "task": "ai.tasks.run_daily_heartbeat",

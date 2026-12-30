@@ -60,6 +60,7 @@ commissions. A multi-tenant SaaS is a later stage.
 - `ai.AffiliateOrder`: synced AliExpress orders and commissions
 - `product_engine.ProductOffer`: the same product in another store (Amazon, eBay, Walmart, Temu): link added by hand in the admin, https and store domain only, Amazon links must carry `AMAZON_ASSOCIATE_TAG`
 - `analytics.ClickEvent.merchant`: which store a click went to (`aliexpress` by default)
+- `ai.ReelInsight`: Meta-reported stats per published Reel (views, reach, likes, comments, shares, saves, average and total watch time), refreshed daily by `ai/insights.py`; access errors are stored, previous numbers are kept
 - `ai.AIUsage`: one row per Claude request (model, tokens, estimated USD cost from the price table in `ai/costs.py`; no prompt or answer text)
 - `analytics.Analytics`, `ClickEvent`, `Click`: views and clicks
 
@@ -89,6 +90,7 @@ Legacy: `product_engine.Content`, `Favorite`, `trends.*`, `campaigns.Campaign`.
 | Task | When | Setting |
 |---|---|---|
 | `run_daily_pipeline` | 06:00 | `PIPELINE_HOUR`, `PIPELINE_ENABLED` |
+| `run_reel_insights` | 06:40 | `INSIGHTS_HOUR`, `INSIGHTS_MINUTE`, `INSIGHTS_DAYS` |
 | `run_daily_earnings_report` | 07:00 | `EARNINGS_REPORT_HOUR` |
 | `run_daily_heartbeat` | 08:00 | `HEARTBEAT_HOUR` |
 | `run_publish_due` | every 10 min | `META_AUTOPUBLISH`, `META_PUBLISH_HOURS` |

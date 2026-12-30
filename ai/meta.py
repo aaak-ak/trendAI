@@ -97,6 +97,58 @@ def check_page_token():
     return data.get("name") or str(data.get("id") or "")
 
 
+# ---------- Статистика ----------
+
+def _metric_value(item):
+    """Значення метрики: total_value.value або values[0].value."""
+    total = item.get("total_value")
+
+    if isinstance(total, dict) and "value" in total:
+        return total["value"]
+
+    values = item.get("values") or []
+
+    return values[0].get("value") if values and isinstance(values[0], dict) else None
+
+
+def _parse_metrics(data):
+    return {
+        item.get("name"): _metric_value(item)
+        for item in (data.get("data") or [])
+        if isinstance(item, dict) and item.get("name")
+    }
+
+
+def fetch_metrics(object_id, edge, metrics):
+    """
+    {метрика: значення} для поста (edge: insights / video_insights).
+    Meta іноді перейменовує метрики: якщо запит відхилено як «invalid
+    metric» (code 100), метрики запитуються по одній і невідомі
+    пропускаються. Помилка доступу (немає дозволу) — MetaError.
+    """
+    url = _graph_url(f"{object_id}/{edge}")
+
+    try:
+        return _parse_metrics(_request("GET", url, params={"metric": ",".join(metrics)}))
+
+    except MetaError as e:
+        if len(metrics) == 1 or "code 100" not in str(e):
+            raise
+
+    result, errors = {}, []
+
+    for metric in metrics:
+        try:
+            result.update(_parse_metrics(_request("GET", url, params={"metric": metric})))
+        except MetaError as e:
+            errors.append(str(e))
+
+    if not result and errors:
+        raise MetaError(errors[0])
+
+    return result
+
+
 # ---------- Instagram ----------
 
 def publish_instagram_reel(video_url, caption, poll_interval=None, timeout=None):

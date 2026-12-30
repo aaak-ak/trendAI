@@ -1,5 +1,45 @@
 from django.contrib import admin
-from ai.models import AffiliateOrder, AIUsage, Content, Job, Publication
+from ai.models import AffiliateOrder, AIUsage, Content, Job, Publication, ReelInsight
+
+
+@admin.action(description="Оновити статистику Reels з Meta (до 20)")
+def refresh_insights(modeladmin, request, queryset):
+    from django.contrib import messages
+
+    from ai.insights import fetch_publication_insight
+
+    updated, errors = 0, []
+
+    for publication in queryset.filter(
+        status=Publication.STATUS_PUBLISHED
+    ).exclude(external_id="")[:20]:
+        try:
+            fields, raw = fetch_publication_insight(publication)
+            ReelInsight.objects.update_or_create(
+                publication=publication, defaults={**fields, "raw": raw, "error": ""}
+            )
+            updated += 1
+        except Exception as e:
+            errors.append(f"#{publication.product_id} {publication.platform}: {str(e)[:150]}")
+
+    modeladmin.message_user(request, f"Оновлено: {updated}")
+
+    for error in errors[:5]:
+        modeladmin.message_user(request, error, level=messages.WARNING)
+
+
+@admin.register(ReelInsight)
+class ReelInsightAdmin(admin.ModelAdmin):
+    list_display = (
+        "publication", "views", "reach", "avg_watch_seconds", "likes",
+        "comments", "shares", "saves", "error", "fetched_at",
+    )
+    list_filter = ("publication__platform",)
+    search_fields = ("publication__product__title",)
+    readonly_fields = [f.name for f in ReelInsight._meta.fields]
+
+    def has_add_permission(self, request):
+        return False
 
 
 @admin.register(Publication)
@@ -12,6 +52,7 @@ class PublicationAdmin(admin.ModelAdmin):
     search_fields = ("product__title", "external_id")
     raw_id_fields = ("product", "video")
     readonly_fields = ("created_at", "published_at", "external_id", "permalink")
+    actions = [refresh_insights]
 
 
 @admin.register(AffiliateOrder)
