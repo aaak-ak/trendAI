@@ -31,6 +31,19 @@ class ProductOfferInline(admin.TabularInline):
     fields = ("merchant", "url", "is_active", "created_at")
     readonly_fields = ("created_at",)
 
+    def formfield_for_dbfield(self, db_field, request, **kwargs):
+        # Галочка вже стоїть для нового рядка — назва пояснює, що це
+        # «показувати кнопку», а не дія, яку треба натиснути
+        field = super().formfield_for_dbfield(db_field, request, **kwargs)
+
+        if db_field.name == "is_active" and field is not None:
+            field.label = "Показувати на сайті"
+            field.help_text = "Уже ввімкнено. Зніми, лише щоб сховати кнопку."
+        elif db_field.name == "url" and field is not None:
+            field.help_text = "Amazon: SiteStripe → Get Link → Full Link."
+
+        return field
+
 
 ADMIN_REGENERATE_LIMIT = 20
 

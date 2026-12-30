@@ -165,3 +165,10 @@ def test_report_hides_store_line_with_only_aliexpress(product):
     text = earnings.build_report(now=datetime(2026, 12, 21, 7, 0, tzinfo=kyiv))
 
     assert "Магазини" not in text
+
+
+def test_admin_offer_checkbox_has_clear_label(admin_client, product):
+    response = admin_client.get(f"/admin/product_engine/product/{product.pk}/change/")
+
+    assert response.status_code == 200
+    assert "Показувати на сайті" in response.content.decode()
