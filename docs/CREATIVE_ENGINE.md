@@ -18,7 +18,7 @@ handles motion, transitions and encoding.
 
 | Step | What | Status |
 |---|---|---|
-| 1 | Reels stats from Meta (views, reach, reactions, average watch time) per post, daily, in the report | Implemented |
+| 1 | Reels stats from Meta (views, reach, reactions, average watch time) per post, daily, in the report | Operational: Facebook verified in production 2026-12-30 (Page token reissued with `read_insights`, `instagram_manage_insights`); Instagram check pending |
 | 2 | Creative angles in the AI content bundle (POV, problem → solution, before/after, twist, meme caption), humor level 3, JSON schema + validation | Planned |
 | 3 | New Video Factory scenes: POV text, punchline, product reveal, comedic zoom/shake, licensed sound effects | Planned |
 | 4 | Experiment: rotate angles across daily products (no duplicate variants of one product); compare by watch time and clicks after 2–3 weeks | Planned |
