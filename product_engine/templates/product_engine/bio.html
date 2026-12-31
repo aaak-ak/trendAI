@@ -41,9 +41,11 @@
     <div style="font-weight:600;">{{ found.title }}</div>
 
     <a href="{% url 'buy_product' found.pk %}?src={{ platform }}"
-       class="btn-trend mt-3" rel="nofollow sponsored">
+       class="btn-trend mt-3" rel="nofollow sponsored noopener" target="_blank">
         🛒 Check price on AliExpress
     </a>
+
+    {% include "product_engine/_store_buttons.html" %}
 
 </div>
 
@@ -59,4 +61,8 @@
     {% endfor %}
 </div>
 
+{% endblock %}
+
+{% block scripts %}
+{% if offers %}{% include "product_engine/_store_tracking.html" %}{% endif %}
 {% endblock %}

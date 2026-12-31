@@ -1,0 +1,8 @@
+{# Клік по кнопці магазину рахується окремим запитом — посилання не змінюється #}
+<script>
+document.querySelectorAll("[data-track]").forEach(function (link) {
+    link.addEventListener("click", function () {
+        if (navigator.sendBeacon) { navigator.sendBeacon(link.dataset.track); }
+    });
+});
+</script>

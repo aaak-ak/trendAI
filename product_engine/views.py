@@ -133,14 +133,7 @@ def product_landing(request, pk):
     if src:
         buy_url += f"?src={src}"
 
-    from product_engine.offers import offers_with_fallback
-
-    offers = offers_with_fallback(product)
-
-    for offer in offers:
-        offer["track_url"] = reverse("offer_click", args=[product.pk, offer["merchant"]])
-        if src:
-            offer["track_url"] += f"?src={src}"
+    offers = _store_offers(product, src)
 
     _count_view(request, product)
 
@@ -368,6 +361,20 @@ def _platform_link(product, source):
 BIO_PAGE_LIMIT = 60
 
 
+def _store_offers(product, src=""):
+    """Кнопки інших магазинів з адресою лічильника кліків (src — джерело)."""
+    from product_engine.offers import offers_with_fallback
+
+    offers = offers_with_fallback(product)
+
+    for offer in offers:
+        offer["track_url"] = reverse("offer_click", args=[product.pk, offer["merchant"]])
+        if src:
+            offer["track_url"] += f"?src={src}"
+
+    return offers
+
+
 def bio_page(request, platform):
     """
     Публічна сторінка для посилання в профілі платформи (/tiktok/,
@@ -389,6 +396,8 @@ def bio_page(request, platform):
     if found:
         products = [p for p in products if not _similar_to(found, p)]
 
+    offers = _store_offers(found, platform) if found else []
+
     return render(
         request,
         "product_engine/bio.html",
@@ -399,6 +408,8 @@ def bio_page(request, platform):
             "query": query,
             "found": found,
             "not_found": not_found,
+            "offers": offers,
+            "has_amazon": any(o["merchant"] == "amazon" for o in offers),
         },
     )
 

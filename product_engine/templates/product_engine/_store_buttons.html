@@ -1,0 +1,11 @@
+{# Кнопки інших магазинів (offers з views._store_offers) і розкриття Amazon #}
+{% for offer in offers %}
+    <a href="{{ offer.url }}" class="btn-offer mt-2" rel="nofollow sponsored noopener"
+       target="_blank" data-track="{{ offer.track_url }}">
+        {{ offer.label }}
+    </a>
+{% endfor %}
+
+{% if has_amazon %}
+    <p class="muted small center mt-2">As an Amazon Associate I earn from qualifying purchases.</p>
+{% endif %}

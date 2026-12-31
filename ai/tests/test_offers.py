@@ -242,3 +242,24 @@ def test_amazon_search_can_be_disabled(client, product, settings):
     html = client.get(f"/{product.pk}/").content.decode()
 
     assert "Compare price on Amazon" not in html
+
+
+# ---------- Bio-сторінки (/instagram/, /facebook/) ----------
+
+def test_bio_found_product_has_store_buttons(client, product, settings):
+    settings.BIO_PLATFORMS = {"instagram": {"name": "Instagram", "tracking_id": ""}}
+
+    html = client.get("/instagram/", {"n": product.pk}).content.decode()
+
+    assert "Compare price on Amazon" in html
+    assert f"/products/{product.pk}/go/amazon/?src=instagram" in html
+    assert "As an Amazon Associate" in html
+    assert "sendBeacon" in html
+
+
+def test_bio_without_search_has_no_store_buttons(client, product, settings):
+    settings.BIO_PLATFORMS = {"instagram": {"name": "Instagram", "tracking_id": ""}}
+
+    html = client.get("/instagram/").content.decode()
+
+    assert "Compare price on Amazon" not in html
