@@ -1,7 +1,8 @@
 """
 Особисті сповіщення власнику в Telegram після кожної фонової задачі:
 
-- відео готове → саме відео + TikTok-підпис (зберегти й викласти);
+- відео готове → саме відео + TikTok-підпис (зберегти й викласти)
+  і назва з описом для YouTube Shorts;
 - конвеєр завершився → короткий підсумок;
 - імпорт завершився → лічильники;
 - будь-яка задача впала → помилка.
@@ -79,6 +80,18 @@ def _notify_video(job):
     )
 
     telegram.send_admin_video(video.video_file.url, caption)
+
+    if content:
+        _notify_youtube(content)
+
+
+def _notify_youtube(content):
+    """Готові назва й опис для YouTube Shorts (у <code> — копіюються дотиком)."""
+    telegram.send_admin_message(
+        "▶️ <b>YouTube Shorts</b>\n\n"
+        f"Title:\n<code>{html.escape(content.youtube_title)}</code>\n\n"
+        f"Description:\n<code>{html.escape(content.youtube_description)}</code>"
+    )
 
 
 def _notify_pipeline(job):

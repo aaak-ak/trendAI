@@ -167,7 +167,7 @@ def test_video_job_sends_video_with_tiktok_caption(admin_chat, product, post):
     ):
         notifications.notify_job_finished(job)
 
-    method, data = post.call_args.args
+    method, data = post.call_args_list[0].args
     assert method == "sendVideo"
     assert data["chat_id"] == "12345"
     assert data["video"] == VIDEO_URL
@@ -291,3 +291,38 @@ def test_channel_post_without_site_url_has_no_preview_override(settings, channel
     telegram.publish_product(product)
 
     assert "link_preview_options" not in post.call_args.args[1]
+
+
+def test_video_job_sends_youtube_title_and_description(admin_chat, product, post, settings):
+    settings.SITE_URL = "https://www.trendaideals.com"
+    Content.objects.create(
+        product=product, hook="Look at this lamp", hashtags="#lamp #home"
+    )
+    video = Video.objects.create(product=product, status="READY")
+    Video.objects.filter(pk=video.pk).update(video_file="videos/p.mp4")
+    job = Job.objects.create(
+        kind=Job.KIND_VIDEO, product=product, status=Job.STATUS_DONE,
+        result={"video_id": video.pk},
+    )
+
+    with mock.patch.object(
+        Video, "video_file",
+        new_callable=mock.PropertyMock,
+        return_value=mock.Mock(url=VIDEO_URL),
+    ):
+        notifications.notify_job_finished(job)
+
+    method, data = post.call_args_list[-1].args
+    assert method == "sendMessage"
+    assert "YouTube Shorts" in data["text"]
+    assert "<code>Look at this lamp #shorts</code>" in data["text"]
+    assert f"www.trendaideals.com/youtube/ and enter {product.pk}" in data["text"]
+
+
+def test_youtube_title_fits_limit(product):
+    content = Content(product=product, hook="Word " * 40)
+
+    title = content.youtube_title
+
+    assert len(title) <= 100
+    assert title.endswith("… #shorts")

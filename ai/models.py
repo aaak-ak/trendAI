@@ -63,6 +63,38 @@ class Content(models.Model):
 
         return "\n\n".join(part for part in parts if part)
 
+    YOUTUBE_TITLE_LIMIT = 100
+
+    @property
+    def youtube_title(self):
+        """Назва Shorts (≤100 символів): хук + #shorts."""
+        title = " ".join((self.hook or self.product.title or "").split())
+        tag = " #shorts"
+        limit = self.YOUTUBE_TITLE_LIMIT - len(tag)
+
+        if len(title) > limit:
+            title = title[: limit - 1].rsplit(" ", 1)[0].rstrip(",.;:-") + "…"
+
+        return title + tag
+
+    @property
+    def youtube_description(self):
+        """
+        Опис Shorts. Посилання в описі Shorts YouTube не робить клікабельними,
+        тому — номер товару й адреса сторінки каналу (/youtube/).
+        """
+        from product_engine.links import short_link_host
+
+        host = short_link_host()
+        where = f"{host}/youtube/" if host else "the link on our channel page"
+        parts = [
+            (self.hook or "").strip(),
+            f"🛒 Product {self.product_id}: open {where} and enter {self.product_id}",
+            (self.hashtags or "").strip(),
+        ]
+
+        return "\n\n".join(part for part in parts if part)
+
     @property
     def video_benefit_list(self):
         return [
