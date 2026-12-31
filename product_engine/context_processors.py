@@ -22,6 +22,9 @@ def _has_amazon_offers():
     """Розкриття Amazon у футері — щойно на сайті є хоч одна кнопка Amazon."""
     from product_engine.models import ProductOffer
 
+    if getattr(settings, "AMAZON_SEARCH_FALLBACK", True) and settings.AMAZON_ASSOCIATE_TAG:
+        return True  # кнопка пошуку Amazon є на кожній сторінці товару
+
     try:
         return ProductOffer.objects.filter(
             merchant=ProductOffer.AMAZON, is_active=True

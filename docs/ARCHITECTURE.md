@@ -58,7 +58,7 @@ commissions. A multi-tenant SaaS is a later stage.
 - `ai.Job`: background job record (type, status, error)
 - `ai.Publication`: scheduled Reel per platform (status, attempts, URL)
 - `ai.AffiliateOrder`: synced AliExpress orders and commissions
-- `product_engine.ProductOffer`: the same product in another store (Amazon, eBay, Walmart, Temu): link added by hand in the admin, https and store domain only, Amazon links must carry `AMAZON_ASSOCIATE_TAG`
+- `product_engine.ProductOffer`: the same product in another store (Amazon, eBay, Walmart, Temu): link added by hand in the admin, https and store domain only, Amazon links must carry `AMAZON_ASSOCIATE_TAG`. A product without an Amazon link gets a "Compare price on Amazon" button: an Amazon search for its short name with our tag (`AMAZON_SEARCH_FALLBACK`, on by default); Amazon prices are never shown
 - `analytics.ClickEvent.merchant`: which store a click went to (`aliexpress` by default)
 - `ai.ReelInsight`: Meta-reported stats per published Reel (views, reach, likes, comments, shares, saves, average and total watch time), refreshed daily by `ai/insights.py`; access errors are stored, previous numbers are kept
 - `ai.AIUsage`: one row per Claude request (model, tokens, estimated USD cost from the price table in `ai/costs.py`; no prompt or answer text)

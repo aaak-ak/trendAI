@@ -195,6 +195,8 @@ SHORT_LINK_HOST = os.getenv("SHORT_LINK_HOST", "").strip()
 # Amazon Associates (US): наш тег у посиланнях (публічний, не секрет).
 # Задано — повні посилання amazon.com в адмінці мають містити tag=<тег>.
 AMAZON_ASSOCIATE_TAG = os.getenv("AMAZON_ASSOCIATE_TAG", "trendaideals-20").strip()
+# Товар без ручного посилання Amazon — кнопка пошуку Amazon з нашим тегом
+AMAZON_SEARCH_FALLBACK = os.getenv("AMAZON_SEARCH_FALLBACK", "1") == "1"
 
 # Публічне посилання на Telegram-канал (https://t.me/…) для кнопки
 # «Get daily deals» на сайті. Порожнє — кнопки немає.

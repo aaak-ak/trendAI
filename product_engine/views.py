@@ -133,9 +133,9 @@ def product_landing(request, pk):
     if src:
         buy_url += f"?src={src}"
 
-    from product_engine.offers import active_offers
+    from product_engine.offers import offers_with_fallback
 
-    offers = active_offers(product)
+    offers = offers_with_fallback(product)
 
     for offer in offers:
         offer["track_url"] = reverse("offer_click", args=[product.pk, offer["merchant"]])

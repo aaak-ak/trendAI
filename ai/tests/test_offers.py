@@ -89,7 +89,8 @@ def test_landing_shows_amazon_button_and_disclosure(client, product):
     assert "noindex" not in html
 
 
-def test_landing_without_offers_has_no_amazon_text(client, product):
+def test_landing_without_offers_has_no_amazon_text(client, product, settings):
+    settings.AMAZON_SEARCH_FALLBACK = False
     ProductOffer.objects.create(product=product, merchant="amazon",
                                 url=AMAZON_URL, is_active=False)
 
@@ -198,3 +199,46 @@ def test_admin_amazon_filter(admin_client, product):
     assert [p.pk for p in yes.context["cl"].result_list] == [product.pk]
     assert product.pk not in [p.pk for p in no.context["cl"].result_list]
     assert plain.pk in [p.pk for p in no.context["cl"].result_list]
+
+
+# ---------- Кнопка пошуку Amazon ----------
+
+@pytest.mark.parametrize("title, query", [
+    ("2PCS Car Seat Gap Filler Between Seats Console Organizer", "car seat gap filler between seats"),
+    ("Foldable Magnetic Car Phone Holder with Large Vacuum Suction Cup", "foldable magnetic car phone holder"),
+    ("24Pcs/Set Car Cable Clips, 3.4mm Wire Organizer", "car cable clips"),
+    ("1-Pack Portable Phone Stand – Adjustable Desktop Holder", "portable phone stand"),
+    ("10/20/50PCS Cable Organizer Clips Wire Winder", "cable organizer clips wire winder"),
+    ("2026 New Upgrade Choice Automatic Soap Dispenser", "automatic soap dispenser"),
+    ("", ""),
+])
+def test_search_query(title, query):
+    from product_engine.offers import search_query
+
+    assert search_query(title) == query
+
+
+def test_landing_without_offer_shows_amazon_search(client, product):
+    html = client.get(f"/{product.pk}/").content.decode()
+
+    assert "Compare price on Amazon" in html
+    assert "https://www.amazon.com/s?k=spice+rack&amp;tag=trendaideals-20" in html
+    assert "As an Amazon Associate" in html
+    assert 'target="_blank"' in html
+
+
+def test_manual_offer_replaces_amazon_search(client, product):
+    ProductOffer.objects.create(product=product, merchant="amazon", url=AMAZON_URL)
+
+    html = client.get(f"/{product.pk}/").content.decode()
+
+    assert "Also on Amazon" in html
+    assert "Compare price on Amazon" not in html
+
+
+def test_amazon_search_can_be_disabled(client, product, settings):
+    settings.AMAZON_SEARCH_FALLBACK = False
+
+    html = client.get(f"/{product.pk}/").content.decode()
+
+    assert "Compare price on Amazon" not in html
