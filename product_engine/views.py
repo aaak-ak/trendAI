@@ -414,7 +414,7 @@ def bio_page(request, platform):
     )
 
 
-PRIVACY_UPDATED = "December 23, 2026"
+PRIVACY_UPDATED = "December 31, 2026"
 
 
 def privacy_page(request):
