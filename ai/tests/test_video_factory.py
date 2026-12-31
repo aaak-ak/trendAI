@@ -10,6 +10,7 @@ Video Factory:
 Реальних запитів до AI, AliExpress і завантажень фото немає.
 """
 import json
+import sys
 import shutil
 import subprocess
 from decimal import Decimal
@@ -441,3 +442,58 @@ def test_real_render_with_music(product, images, tmp_path):
 
     streams = {s["codec_type"] for s in _probe(output)["streams"]}
     assert streams == {"video", "audio"}
+
+
+# ---------- Помилки FFmpeg ----------
+
+def test_ffmpeg_reason_shows_stderr_tail_and_kill():
+    reason = video_factory._ffmpeg_reason(1, "line1\n\nline2\nline3\nInvalid data found\n")
+    assert reason == "line2 | line3 | Invalid data found"
+
+    assert "out of memory" in video_factory._ffmpeg_reason(-9, "")
+
+
+def test_run_ffmpeg_error_starts_with_reason():
+    command = [sys.executable, "-c", "import sys; sys.stderr.write('boom\\n'); sys.exit(3)"]
+
+    with pytest.raises(video_factory.RenderError) as error:
+        video_factory.run_ffmpeg(command)
+
+    assert str(error.value) == "FFmpeg failed (exit 3): boom"
+
+
+@pytest.mark.skipif(not HAS_FFMPEG, reason="FFmpeg is not installed")
+def test_broken_music_falls_back_to_silent(product, images, tmp_path):
+    music = tmp_path / "broken.mp3"
+    music.write_bytes(b"not audio at all")
+    output = tmp_path / "video.mp4"
+
+    video_factory.render_video(
+        product, images, TEXTS, output, spec=SMALL, music=music,
+    )
+
+    streams = {s["codec_type"] for s in _probe(output)["streams"]}
+    assert streams == {"video", "audio"}
+
+
+def test_render_slot_runs_one_render_at_a_time(tmp_path, monkeypatch):
+    import threading
+    import time
+
+    monkeypatch.setattr(video_factory, "RENDER_LOCK", tmp_path / "render.lock")
+    events = []
+
+    def render(name):
+        with video_factory.render_slot():
+            events.append(f"{name}-start")
+            time.sleep(0.2)
+            events.append(f"{name}-end")
+
+    threads = [threading.Thread(target=render, args=(n,)) for n in ("a", "b")]
+    for thread in threads:
+        thread.start()
+        time.sleep(0.05)
+    for thread in threads:
+        thread.join()
+
+    assert events == ["a-start", "a-end", "b-start", "b-end"]

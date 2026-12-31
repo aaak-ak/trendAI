@@ -112,6 +112,8 @@ AliExpress orders → AffiliateOrder → 07:00 report (with AI and fixed costs, 
 - `web`: runs `migrate --noinput`, then Gunicorn (`--timeout 120`).
   Pushing to `main` deploys, and migrations apply on deploy.
 - `worker`: `celery -A config worker -B -l info --concurrency=2`.
+  FFmpeg renders run one at a time per container (file lock in
+  `ai/video_factory.py`): two parallel 1080×1920 renders ran out of memory.
 - Environment variables must be set on both services. See
   [SECURITY_POLICY.md](SECURITY_POLICY.md#environment-variables).
 

@@ -16,8 +16,12 @@ Video Factory: вертикальне рекламне відео товару ~
 Музика: ліцензовані треки з папки Cloudinary (ai/music.py), для розробки —
 VIDEO_MUSIC_DIR; без треків — тиха доріжка.
 """
+import fcntl
 import shutil
+import signal
 import subprocess
+import tempfile
+from contextlib import contextmanager
 from dataclasses import dataclass, field
 from decimal import Decimal
 from functools import lru_cache
@@ -644,6 +648,56 @@ def build_command(scene_files, badge_file, music, output, scenes, spec):
 
 # ---------- Рендер ----------
 
+class RenderError(RuntimeError):
+    """FFmpeg завершився з помилкою; текст — код виходу й кінець stderr."""
+
+
+def _ffmpeg_reason(returncode, stderr):
+    if returncode < 0:
+        try:
+            name = signal.Signals(-returncode).name
+        except ValueError:
+            name = f"signal {-returncode}"
+
+        hint = " (probably out of memory)" if returncode == -signal.SIGKILL else ""
+        return f"killed by {name}{hint}"
+
+    lines = [line.strip() for line in (stderr or "").splitlines() if line.strip()]
+    return " | ".join(lines[-3:])[:500] or "no error output"
+
+
+RENDER_LOCK = Path(tempfile.gettempdir()) / "trendai_render.lock"
+
+
+@contextmanager
+def render_slot():
+    """
+    Один рендер FFmpeg на контейнер одночасно: worker має concurrency=2,
+    і два паралельні рендери 1080×1920 вичерпували пам'ять (SIGKILL).
+    Інше відео чекає (рендер ~1–2 хв, ліміт задачі 15 хв).
+    """
+    with open(RENDER_LOCK, "w") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        try:
+            yield
+        finally:
+            fcntl.flock(lock, fcntl.LOCK_UN)
+
+
+def run_ffmpeg(command):
+    """
+    Запускає FFmpeg. Помилка — RenderError з причиною на початку
+    (а не з усією командою, як у CalledProcessError).
+    """
+    result = subprocess.run(command, capture_output=True, text=True, errors="replace")
+
+    if result.returncode != 0:
+        reason = _ffmpeg_reason(result.returncode, result.stderr)
+        raise RenderError(f"FFmpeg failed (exit {result.returncode}): {reason}")
+
+    return result
+
+
 def render_video(product, images, texts, output, spec=None, show_price=None,
                  music="auto"):
     spec = spec or VideoSpec()
@@ -678,7 +732,18 @@ def render_video(product, images, texts, output, spec=None, show_price=None,
             scene_files, badge_file, music, output, scenes, spec
         )
 
-        subprocess.run(command, check=True)
+        with render_slot():
+            try:
+                run_ffmpeg(command)
+            except RenderError as e:
+                if not music or "SIGKILL" in str(e):
+                    raise
+
+                # Музика не має ламати рендер (див. ai/music.py): ще раз без неї
+                print(f"VIDEO: render with music failed, retrying silent: {e}")
+                run_ffmpeg(build_command(
+                    scene_files, badge_file, None, output, scenes, spec
+                ))
 
     finally:
         shutil.rmtree(work_dir, ignore_errors=True)
